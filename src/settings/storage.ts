@@ -200,6 +200,10 @@ export async function loadSettings(): Promise<Settings> {
     return localSettings;
   }
 
+  // Eine Liste nennt die Kategorien, die für die Synchronisierung zu groß
+  // waren: Nur sie bleiben lokal verbindlich, alle anderen folgen dem Sync.
+  const override: unknown = localResult[localSyncOverrideKey];
+  const localOnly = new Set<unknown>(Array.isArray(override) ? override : []);
   const syncedResult = await syncedRead;
   let settings = localSettings;
   const remoteSelection = synchronizedSelection(syncedResult[syncSelectionKey]);
@@ -211,7 +215,7 @@ export async function loadSettings(): Promise<Settings> {
 
   for (const category of settings.syncCategoryIds) {
     const key = syncStorageKeys[category];
-    if (Object.prototype.hasOwnProperty.call(syncedResult, key)) {
+    if (!localOnly.has(category) && Object.prototype.hasOwnProperty.call(syncedResult, key)) {
       settings = withSynchronizedValue(settings, category, syncedResult[key],
         syncedResult[syncRuleGroupRevisionKey]);
     }
@@ -329,6 +333,24 @@ async function pushSynchronizedSettings(normalized: Settings): Promise<void> {
     );
   }
 
+  // Eine explizite Sync-Abwahl bleibt auf diesem Gerät dauerhaft lokal
+  // autoritativ. Bei aktiver Synchronisierung wird die Sperre dagegen
+  // erst nach bestätigtem Abschluss aufgehoben; für zu große Kategorien
+  // bleibt sie bestehen, aber nur für diese.
+  if (normalized.syncCategoryIds.length > 0) {
+    const current = await api.storage.local.get(localSettingsKey);
+    if (
+      JSON.stringify(normalizeSettings(current[localSettingsKey])) ===
+      JSON.stringify(normalized)
+    ) {
+      await (plan.oversized.length > 0
+        ? api.storage.local.set({
+            [localSyncOverrideKey]: plan.oversized.map((entry) => entry.category)
+          })
+        : api.storage.local.remove(localSyncOverrideKey));
+    }
+  }
+
   if (plan.oversized.length > 0) {
     const details = plan.oversized
       .map((entry) => `„${entry.category}“ (${entry.bytes} Byte)`)
@@ -336,19 +358,6 @@ async function pushSynchronizedSettings(normalized: Settings): Promise<void> {
     throw new SettingsSyncError(
       `Die Einstellungen wurden lokal gespeichert. Die Browser-Synchronisierung überschreitet mit ${details} das sichere Limit von ${maximumSyncItemBytes} Byte pro Kategorie; diese Kategorie behält auf anderen Geräten ihren bisherigen Stand. Bitte weniger Einträge synchronisieren oder die Kategorie lokal belassen.`
     );
-  }
-
-  // Eine explizite Sync-Abwahl bleibt auf diesem Gerät dauerhaft lokal
-  // autoritativ. Bei aktiver Synchronisierung wird die Sperre dagegen
-  // erst nach bestätigtem Abschluss aufgehoben.
-  if (normalized.syncCategoryIds.length > 0) {
-    const current = await api.storage.local.get(localSettingsKey);
-    if (
-      JSON.stringify(normalizeSettings(current[localSettingsKey])) ===
-      JSON.stringify(normalized)
-    ) {
-      await api.storage.local.remove(localSyncOverrideKey);
-    }
   }
 }
 
