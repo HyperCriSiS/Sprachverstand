@@ -261,7 +261,7 @@ jobs:
     timeout-minutes: 15
     env:
       PALEMOON_VERSION: 35.0.2
-      PALEMOON_SHA256: PLATZHALTER
+      PALEMOON_SHA256: 3136ee8ecde1c1f865d45c3f5015f07e27e590ae0b43c22f1811f65633547adb
 
     steps:
       - name: Repository auschecken
