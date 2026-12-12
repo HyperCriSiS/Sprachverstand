@@ -316,9 +316,49 @@ describe("Einstellungsspeicher", () => {
 
     await expect(saveSettings(value)).rejects.toThrow(/lokal gespeichert.*sichere Limit/u);
     expect(local.values.get("settings")).toEqual(value);
-    expect(local.values.get("settings.sync-local-override")).toBe(true);
+    expect(local.values.get("settings.sync-local-override")).toEqual(["custom-replacements"]);
     expect(sync.values.get("sync.custom-replacements")).toEqual([{ source: "Alt", replacement: "Neu" }]);
     expect(await loadSettings()).toEqual(value);
+  });
+
+  it("übernimmt neben einer zu großen Kategorie weiter die Änderungen anderer Geräte", async () => {
+    const terms = Array.from({ length: 100 }, (_, index) => `${String(index).padStart(3, "0")}${"x".repeat(77)}`);
+    const value = settings({
+      enabled: true,
+      protectedTerms: terms,
+      syncCategoryIds: ["activation", "protected-terms"]
+    });
+
+    await expect(saveSettings(value)).rejects.toThrow(/sichere Limit/u);
+    expect(sync.values.get("sync.activation")).toBe(true);
+
+    await sync.set({ "sync.activation": false, "sync.protected-terms": ["Von anderem Gerät"] });
+    const loaded = await loadSettings();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(loaded.enabled).toBe(false);
+    expect(loaded.protectedTerms).toEqual(terms);
+    expect(sync.values.get("sync.activation")).toBe(false);
+
+    // Verkleinert gespeichert, gilt wieder der Sync für alle Kategorien.
+    await saveSettings({ ...loaded, protectedTerms: ["Kurz"] });
+    expect(local.values.has("settings.sync-local-override")).toBe(false);
+    expect(sync.values.get("sync.protected-terms")).toEqual(["Kurz"]);
+  });
+
+  it("grenzt eine Sperre aus einer älteren Version beim Laden auf die zu große Kategorie ein", async () => {
+    const terms = Array.from({ length: 100 }, (_, index) => `${String(index).padStart(3, "0")}${"y".repeat(77)}`);
+    const value = settings({ protectedTerms: terms, syncCategoryIds: ["activation", "protected-terms"] });
+    await local.set({ settings: value, "settings.sync-local-override": true });
+
+    await loadSettings();
+    for (let index = 0; index < 20 && local.values.get("settings.sync-local-override") === true; index++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(local.values.get("settings.sync-local-override")).toEqual(["protected-terms"]);
+
+    await sync.set({ "sync.activation": false });
+    expect((await loadSettings()).enabled).toBe(false);
   });
 
   it("wendet die Migration auf die Regelgruppenliste eines älteren Geräts an", async () => {
