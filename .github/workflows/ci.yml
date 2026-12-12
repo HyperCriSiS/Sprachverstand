@@ -254,3 +254,45 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+  live:
+    name: Echtes Pale Moon
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PALEMOON_VERSION: 35.0.2
+      PALEMOON_SHA256: PLATZHALTER
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Node.js einrichten und npm-Cache laden
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Abhängigkeiten reproduzierbar installieren
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Pale-Moon-Build erstellen
+        run: npm run build:palemoon
+
+      - name: Pale Moon mit geprüfter Prüfsumme laden
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64
+          ARCHIVE="palemoon-${PALEMOON_VERSION}.linux-x86_64-gtk3.tar.xz"
+          curl -fsSL -o "$RUNNER_TEMP/$ARCHIVE" \
+            "https://archive.palemoon.org/palemoon/${PALEMOON_VERSION%%.*}.x/${PALEMOON_VERSION}/Linux/$ARCHIVE"
+          sha256sum "$RUNNER_TEMP/$ARCHIVE"
+          echo "$PALEMOON_SHA256  $RUNNER_TEMP/$ARCHIVE" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP"
+
+      # Lädt die Erweiterung im echten Pale Moon und prüft die Testseite.
+      - name: Testseite im echten Pale Moon korrigieren
+        run: PALEMOON_BIN="$RUNNER_TEMP/palemoon/palemoon" xvfb-run -a npm run test:browser:palemoon
