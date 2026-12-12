@@ -78,6 +78,12 @@ const chromiumExecutable =
     ? process.env.CHROMIUM_BIN ?? findCommand("chromium", "chromium-browser")
     : undefined;
 
+const firefoxExtensionUuid = "5f0c1d2e-3a4b-4c5d-8e6f-7a8b9c0d1e2f";
+const firefoxExtensionId = browser === "firefox"
+  ? JSON.parse(readFileSync(path.join(extensionDirectory, "manifest.json"), "utf8"))
+      .browser_specific_settings.gecko.id
+  : undefined;
+
 function sleep(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -226,7 +232,11 @@ async function createSession() {
         timeouts: {pageLoad: 30_000},
         "moz:firefoxOptions": {
           ...(process.env.FIREFOX_BIN ? {binary: process.env.FIREFOX_BIN} : {}),
-          args: ["-headless"]
+          args: ["-headless"],
+          // Eine feste UUID macht die Erweiterungsseiten adressierbar.
+          prefs: {
+            "extensions.webextensions.uuids": JSON.stringify({[firefoxExtensionId]: firefoxExtensionUuid})
+          }
         }
       }
     }
@@ -491,7 +501,8 @@ const driverLogs = [];
 const driverArguments =
   browser === "chromium"
     ? [`--port=${driverPort}`]
-    : ["--host", "127.0.0.1", "--port", String(driverPort)];
+    // Der Systemzugriff öffnet die Optionsseite der Erweiterung in einem Tab.
+    : ["--host", "127.0.0.1", "--port", String(driverPort), "--allow-system-access"];
 let driverStartError;
 const driverProcess = spawn(driverExecutable, driverArguments, {
   stdio: ["ignore", "pipe", "pipe"]
@@ -613,6 +624,139 @@ async function pruefeGrossenEinzeltext(sessionId) {
   console.log(`Nativer großer Einzeltext mit vier Ranges und Restore erfolgreich: ${browser}`);
 }
 
+async function chromiumOptionsUrl(sessionId) {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const targets = await webdriverRequest("POST", `/session/${sessionId}/goog/cdp/execute`,
+      {cmd: "Target.getTargets", params: {}});
+    const url = (targets.value?.targetInfos ?? [])
+      .map((target) => target.url)
+      .find((candidate) => candidate.startsWith("chrome-extension://"));
+    if (url) return `chrome-extension://${new URL(url).host}/options/options.html`;
+    await sleep(100);
+  }
+  throw new Error("Die Erweiterung wurde in Chromium nicht als Ziel gefunden.");
+}
+
+// Öffnet die Optionsseite in einem neuen Tab und wechselt dorthin. Firefox
+// erlaubt die Navigation zu Erweiterungsseiten nur aus dem Browser selbst.
+async function openOptionsTab(sessionId) {
+  const session = `/session/${sessionId}`;
+  if (browser === "chromium") {
+    const created = await webdriverRequest("POST", `${session}/window/new`, {type: "tab"});
+    await webdriverRequest("POST", `${session}/window`, {handle: created.value.handle});
+    await webdriverRequest("POST", `${session}/url`, {url: await chromiumOptionsUrl(sessionId)});
+    return created.value.handle;
+  }
+
+  const before = (await webdriverRequest("GET", `${session}/window/handles`)).value;
+  await webdriverRequest("POST", `${session}/moz/context`, {context: "chrome"});
+  try {
+    await webdriverRequest("POST", `${session}/execute/sync`, {
+      script: `
+        const browserWindow = Services.wm.getMostRecentWindow("navigator:browser");
+        browserWindow.gBrowser.selectedTab = browserWindow.gBrowser.addTab(arguments[0], {
+          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()
+        });
+      `,
+      args: [`moz-extension://${firefoxExtensionUuid}/options/options.html`]
+    });
+  } finally {
+    await webdriverRequest("POST", `${session}/moz/context`, {context: "content"});
+  }
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const handle = (await webdriverRequest("GET", `${session}/window/handles`)).value
+      .find((candidate) => !before.includes(candidate));
+    if (handle) {
+      await webdriverRequest("POST", `${session}/window`, {handle});
+      return handle;
+    }
+    await sleep(100);
+  }
+  throw new Error("Die Optionsseite wurde in Firefox nicht geöffnet.");
+}
+
+async function runInExtensionPage(sessionId, body) {
+  const response = await webdriverRequest("POST", `/session/${sessionId}/execute/async`, {
+    script: `
+      const done = arguments[arguments.length - 1];
+      const api = globalThis.browser ?? globalThis.chrome;
+      (async () => { ${body} })().then(done, (error) => done({error: String(error)}));
+    `,
+    args: []
+  });
+  if (response.value?.error) {
+    throw new Error(`Skript in der Erweiterungsseite fehlgeschlagen: ${response.value.error}`);
+  }
+  return response.value;
+}
+
+// Zwei Geräte ohne Konto: Der Browser führt storage.sync auch ohne Anmeldung
+// als eigenen Speicher. Der Test schreibt dort, was ein zweites Gerät
+// geschrieben hätte, und prüft, was dieses Gerät daraus macht.
+async function pruefeSynchronisierung(sessionId, fixtureUrl) {
+  const session = `/session/${sessionId}`;
+  const overrideKey = "settings.sync-local-override";
+  const fixtureTab = (await webdriverRequest("GET", `${session}/window`)).value;
+  const optionsTab = await openOptionsTab(sessionId);
+
+  // Ausgangslage eines Geräts, dessen geschützte Begriffe für die
+  // Synchronisierung zu groß sind und das noch die alte Vollsperre trägt.
+  // Das Neuladen lässt das Gerät seinen Stand erneut anbieten.
+  await runInExtensionPage(sessionId, `
+    const terms = Array.from({length: 100}, (_, index) => String(index).padStart(3, "0") + "x".repeat(77));
+    await api.storage.sync.clear();
+    await api.storage.local.set({
+      settings: {enabled: true, protectedTerms: terms, syncCategoryIds: ["activation", "protected-terms"]},
+      "${overrideKey}": true
+    });
+    setTimeout(() => location.reload(), 0);
+  `);
+
+  const deadline = Date.now() + 15_000;
+  let stored;
+  while (Date.now() < deadline) {
+    await sleep(200);
+    try {
+      stored = await runInExtensionPage(sessionId, `
+        return {
+          local: await api.storage.local.get("${overrideKey}"),
+          sync: await api.storage.sync.get(null)
+        };
+      `);
+    } catch {
+      continue; // Die Seite lädt gerade neu.
+    }
+    if (Array.isArray(stored.local[overrideKey])) break;
+  }
+  if (JSON.stringify(stored?.local[overrideKey]) !== JSON.stringify(["protected-terms"]) ||
+      stored.sync["sync.activation"] !== true ||
+      "sync.protected-terms" in stored.sync) {
+    throw new Error(`Sperre wurde im ${browser}-Browser nicht auf die zu große Kategorie eingegrenzt: ${JSON.stringify({override: stored?.local[overrideKey], syncKeys: Object.keys(stored?.sync ?? {})})}`);
+  }
+
+  // Das zweite Gerät schaltet die Erweiterung ab.
+  await runInExtensionPage(sessionId, `await api.storage.sync.set({"sync.activation": false});`);
+
+  await webdriverRequest("POST", `${session}/window`, {handle: fixtureTab});
+  await webdriverRequest("POST", `${session}/url`, {url: fixtureUrl});
+  await sleep(1_500);
+  const state = await readFixtureState(sessionId);
+  if (state?.staticText !== "Nutzer:innen" || state?.dynamicText !== "Nutzer:innen") {
+    throw new Error(`Die Abschaltung vom zweiten Gerät kam im ${browser}-Browser nicht an: ${JSON.stringify(state)}`);
+  }
+
+  // Das Gerät hat die fremde Änderung nicht mit dem eigenen Stand überschrieben.
+  await webdriverRequest("POST", `${session}/window`, {handle: optionsTab});
+  const activation = await runInExtensionPage(sessionId,
+    `return (await api.storage.sync.get("sync.activation"))["sync.activation"];`);
+  if (activation !== false) {
+    throw new Error(`Der ${browser}-Browser hat die Änderung des zweiten Geräts überschrieben.`);
+  }
+  console.log(`Synchronisierung mit zweitem Gerät erfolgreich: ${browser}`);
+}
+
 const processIo = createSmokeProcessIo({
   enabled: browser === "chromium" && process.platform === "linux" && process.env.GITHUB_ACTIONS === "true" && process.env.SMOKE_PROCESS_IO === "1",
   outputDirectory: path.join(projectRoot, "artifacts/browser-smoke-navigation"),
@@ -668,6 +812,8 @@ try {
   await pruefeEreignislosenDesignModeWechsel(sessionId);
   await pruefeGrosseInlineRanges(sessionId);
   await pruefeGrossenEinzeltext(sessionId);
+  // Zuletzt, weil die Prüfung die Erweiterung abschaltet.
+  await pruefeSynchronisierung(sessionId, fixture.url);
   console.log(
     `Echter Browser-Smoke-Test erfolgreich: ${browser} ${JSON.stringify(state)}`
   );
