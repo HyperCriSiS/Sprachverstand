@@ -1,6 +1,6 @@
 # Aktueller Arbeitsstand
 
-Stand: 2026-11-07  
+Stand: 2026-12-12  
 Autorität: `main`
 
 > **Nur aktiver Übergabe-Checkpoint.** Der [vollständige bisherige Stand](archive/CURRENT-WORK-SNAPSHOT-20261009.md) ist unverändert archiviert. Das Archiv **nicht routinemäßig lesen**: frühere „Nächste Schritte“, Store-Vorgaben und CI-Stände können überholt sein. Bei Widersprüchen neuere nachgewiesene Entscheidungen bevorzugen.
@@ -12,25 +12,26 @@ Autorität: `main`
 - Version 0.9.1: [PR #598](https://github.com/HyperCriSiS/Sprachverstand/pull/598) integriert (`28b0471`), Versionsangaben und öffentliche Beschreibungen angepasst, keine funktionalen Änderungen. Release Notes vorab vom Nutzer freigegeben. [Release `thunderbird-v0.9.1`](https://github.com/HyperCriSiS/Sprachverstand/releases/tag/thunderbird-v0.9.1).
 
 - Eigene Thunderbird-Linie auf Nutzerwunsch in `thunderbird`, Basis Browser 0.9.0; [PR #596](https://github.com/HyperCriSiS/Sprachverstand/pull/596) integriert (`d70aba4`). `main` ist Browser 0.9.3 (gleiche Versionsnummer wie Thunderbird 0.9.3).
-- [GitHub-Release `thunderbird-v0.9.0`](https://github.com/HyperCriSiS/Sprachverstand/releases/tag/thunderbird-v0.9.0) veröffentlicht: XPI, minimales Quellpaket, Provenienz und SHA256-Prüfsummen.
-- [Thunderbird-CI](https://github.com/HyperCriSiS/Sprachverstand/actions/runs/41746915193) erfolgreich; Quellarchiv unabhängig nachgebaut und Ausgabe verglichen. Branchschutz aktiv: PR, verpflichtende Thunderbird-Prüfung, kein Löschen/Force-Push.
-- Noch offen: vollständige echte Versionsmatrix und Empfänger-End-to-End-Prüfung der optionalen Entwurfskorrektur. Storeeinreichung nicht erfolgt. Branchspezifische Details und Datenschutz liegen in `thunderbird`; dieser Checkpoint auf `main` bleibt die projektweite Autorität.
+- [GitHub-Release `thunderbird-v0.9.0`](https://github.com/HyperCriSiS/Sprachverstand/releases/tag/thunderbird-v0.9.0) war veröffentlicht (XPI, minimales Quellpaket, Provenienz und SHA256-Prüfsummen) und wurde danach wieder entfernt; der Tag besteht weiter.
+- [Thunderbird-CI](https://github.com/HyperCriSiS/Sprachverstand/actions/runs/41949640891) für 0.9.3 erfolgreich; Quellarchiv unabhängig nachgebaut und Ausgabe verglichen. Branchschutz aktiv: PR, verpflichtende Thunderbird-Prüfung, kein Löschen/Force-Push.
+- Noch offen: vollständige echte Versionsmatrix und Empfänger-End-to-End-Prüfung der optionalen Entwurfskorrektur. Installationsweg und Store-Stand: README auf `main`. Branchspezifische Details und Datenschutz liegen in `thunderbird`; dieser Checkpoint auf `main` bleibt die projektweite Autorität.
 
-## Outlook (07.11.2026)
+## Outlook (Vorabversion, Stand 12.12.2026)
 
+- **Vorabversion, nicht veröffentlicht.** Ob die Outlook-Ausgabe je veröffentlicht wird, ist offen (Nutzerentscheidung 12.12.2026). Deshalb nicht in README, Store-Texten oder `ROADMAP.md` neben den veröffentlichten Ausgaben führen.
 - Eigene Outlook-Linie auf Nutzerwunsch im geschützten Branch `outlook`, Basis `main` 0.9.3; [PR #615](https://github.com/HyperCriSiS/Sprachverstand/pull/615) integriert (`c4ed15a`). Branchschutz wie `thunderbird`: Squash-PR, verpflichtende „Outlook-Prüfung“, kein Löschen/Force-Push.
 - Office-Add-in für neues Outlook, Outlook im Web und klassisches Outlook ab Version 2403: Leseansicht über den Seitenbereich, Korrektur beim Antworten über die Ereignisdatei. Im klassischen Outlook läuft der DOM-Kern ohne Browser-DOM über `linkedom`. Manifestversion `1.<Version>` (0.9.3 → 1.0.9.3); Microsofts Validator meldet das Manifest als gültig.
 - Der Seitenbereich lädt bewusst Office.js `beta`, weil nur dort `item.display.body` an Outlook weitergereicht wird. Vor einer Storeeinreichung neu bewerten.
 - Bereitstellung über GitHub Pages bei jedem Push auf `outlook` ([PR #617](https://github.com/HyperCriSiS/Sprachverstand/pull/617)); Manifest unter <https://hypercrisis.github.io/Sprachverstand/manifest.xml>.
-- Echt geprüft am 07.11.2026 (Office LTSC 2024 und neue Outlook-App, Outlook.com-Konto): Klassisches Outlook zeigt die Schaltfläche im Menüband und ersetzt die Leseansicht. Die neue App ersetzt sie nicht und meldet den Aufruf erst nach etwa einer Minute als fehlgeschlagen; der Seitenbereich zeigt seine Fassung seit [PR #618](https://github.com/HyperCriSiS/Sprachverstand/pull/618) sofort.
-- Noch offen: Korrektur beim Antworten im klassischen Outlook (LTSC-Installation nicht aktiviert), `cid:`-Bilder in der ersetzten Anzeige, Symbol 64×64 für Store-Regeln. Storeeinreichung nicht erfolgt. Details in `docs/OUTLOOK.md` auf `outlook`.
+- Echt geprüft am 07.11.2026 (Office LTSC 2024 und neue Outlook-App, Outlook.com-Konto): Klassisches Outlook zeigt die Schaltfläche im Menüband und ersetzt die Leseansicht. Die neue App ersetzt sie nicht und meldet den Aufruf erst nach etwa einer Minute als fehlgeschlagen; der Seitenbereich bietet dort seit #621 und #622 den Button „Korrigiert lesen“, der ein eigenes Lesefenster öffnet (folgt seit #623 und #624 dem Systemdesign).
+- Noch offen: Korrektur beim Antworten (im klassischen Outlook ungeprüft, LTSC-Installation nicht aktiviert; in der neuen App laut Rückmeldung ohne Wirkung, die Hinweisleiste aus #625 dient als Prüfmittel), `cid:`-Bilder in der ersetzten Anzeige (im Lesefenster gelöst), Symbol 64×64 für Store-Regeln. #621 bis #625 sind nicht in echtem Outlook abgenommen. Storeeinreichung nicht erfolgt. Stand der Linie: `341b724` (#625). Details in `docs/OUTLOOK.md` auf `outlook`.
 
 ## DOM-/Videoperformance (#419)
 
 - **18.10.2026:** Die Produktänderungen aus Draft-PR #451 und dem gestapelten Codex-Strang `X/*` (Spitze `ca482fc`) sind in [PR #457](https://github.com/HyperCriSiS/Sprachverstand/pull/457) zusammengeführt: Regeln/Lexikon im lokalen Hintergrund, Kandidatenfilter, Zeitbudgets, Warteschlangencursor, kooperative Wiederherstellung. Unabhängige Nachmessung: Regelverarbeitung auf neutralem Text ~10× schneller bei byte-identischen Ergebnissen; Content-Script 340 → 97 KB. Ergänzt: Stopp bei verwaistem Content-Script nach Erweiterungsupdate und eine Video-Prüfung über den Median aus drei abwechselnden Paaren (Drops erst nach der Startphase, Grenzwerte unverändert). Details, Einordnung und Archivverweise: [PERFORMANCE-419-INTEGRATION-20261018.md](PERFORMANCE-419-INTEGRATION-20261018.md).
 - **Einordnung der Restbefunde:** frühe 150–250-ms-Videolücke (Windows-Shaderkompilierung), periodische Drops (Taktabweichung), Linux-Navigationstimeouts (Start-I/O) und V8-Wartezeiten sind jeweils **ohne Erweiterung reproduziert** und gelten nicht als Produktfehler. Keine weitere Ursachensuche in Browser- oder Kernel-Interna.
-- **Codex arbeitet nicht mehr an diesem Strang** (Nutzerentscheidung 18.10.2026). Die `X/*`-Branches sind Archiv.
-- **Nächste Schritte:** Abnahme auf echter Hardware (Chrome, Firefox, Android) mit normalen Seiten, Video und Untertiteln; danach #419-Entscheidung. Später: `src/core/dom-processor.ts` modularisieren.
+- **Codex arbeitet nicht mehr an diesem Strang** (Nutzerentscheidung 18.10.2026). Der Strang ist als Branch `archive/perf-419-codex-20261018` archiviert; seine `X/*`-Branches sind gelöscht.
+- **Abgeschlossen:** Issue #419 ist seit 30.10.2026 geschlossen. Später: `src/core/dom-processor.ts` modularisieren.
 - Frühere Chronologie bis 11.10.: [archive/CURRENT-WORK-419-BIS-20261011.md](archive/CURRENT-WORK-419-BIS-20261011.md).
 
 ## Webanalyse deep10000 (21.–22.10.2026)
@@ -126,16 +127,16 @@ Autorität: `main`
   - #568 N57 gezählte Listen behalten einen belegten übergeordneten Dativ; N58/N60 Kopula: Singularkopula („ist die Rolle von …“) behält die Attributliste, Pluralprädikate mit Herkunftsattribut („Zielgruppen sind Firmen aus Berlin, Lehrer“) nicht; N61/N62/N64/N65 von-Attribut mit Dativplural setzt die Liste fort, Ortsnamen („von München“) nicht; N59 „bis zu recht/ziemlich vielen“ auch inline; Varianten N48/N52/N54/N55/N28. Die Dreierliste vor dem Richtungsinfinitiv ist damit erledigt.
   - Korpus deep10000 gegenüber #565: zwei Kontexte, beide Verbesserungen; 41 Regel-/DOM-Abweichungen unverändert.
   - Restliste P3: „zu (so) vielen Themen Lehrer:innen“ (N63), Sachwörter auf -e als Namen („Kaffee“, „Sahne“), Inline-Listen ohne Listenanalyse im vorangehenden Knoten, nicht gelistete Ortsnamen auf -n/-s, „Quereinsteiger“ (50867).
-  - Chromium-CI scheitert sporadisch (etwa jeder vierte Lauf) beim ersten Seitenaufruf mit Renderer-Timeout; kein Codebezug, eigener PR offen.
-  - Prerelease `v0.7.2-rc.13` aus `3737182` zum Firefox-Test.
+  - Chromium-CI scheitert sporadisch (etwa jeder vierte Lauf) beim ersten Seitenaufruf mit Renderer-Timeout; kein Codebezug.
+  - Prerelease `v0.7.2-rc.13` aus `3737182` zum Firefox-Test; überholt durch rc.14 bis rc.18 und die stabilen Releases 0.9.x.
 - **Nächste Schritte:**
   - Offene Punkte der Gegenprüfungen nach Bedarf.
   - Changelog-Einträge nur als Fragment.
   - Keine KI-Namen in PRs, Commits, Tests oder Doku (Nutzerentscheidung 24.10.2026).
 
-## Pale Moon (22.10.2026)
+## Pale Moon (Abschnitt vom 22.10.2026, Stand ergänzt am 12.12.2026)
 
-- `palemoon` ist auf Main-Parität: #494, #506 (#503–#505), #512 (#507–#511), #516 (#515), #521 (#517–#519), #526 (#523–#525), #529 (#528), #538 (#531–#537), #545 (#540–#544), #552 (#547–#551), #556 (#554), #560 (#557–#559), #563 (#562) und #566 (#565, #568). Der CI-Schritt „Gemeinsame Produktfunktionen … mit main abgleichen“ verlangt identische Pfade `src/core`, `src/rules`, `src/settings` usw. Nach jedem `main`-Merge, der diese Pfade ändert, den Sync nachziehen.
+- `palemoon` ist auf Main-Parität: #494, #506 (#503–#505), #512 (#507–#511), #516 (#515), #521 (#517–#519), #526 (#523–#525), #529 (#528), #538 (#531–#537), #545 (#540–#544), #552 (#547–#551), #556 (#554), #560 (#557–#559), #563 (#562) und #566 (#565, #568), danach weitere Syncs und Port-Korrekturen bis #613 (Version 0.9.3, `215cd9a`). Veröffentlicht: `v0.9.1-palemoon.2` und `v0.9.3-palemoon.1`. Der CI-Schritt „Gemeinsame Produktfunktionen … mit main abgleichen“ verlangt identische Pfade `src/core`, `src/rules`, `src/settings` usw. Nach jedem `main`-Merge, der diese Pfade ändert, den Sync nachziehen.
 - Der Sync enthält:
   - `maxVersion 35.*` (CI erlaubt nur `<major>.*`);
   - Pale Moon 35.0.2;
@@ -158,10 +159,12 @@ Autorität: `main`
 - **#458** (`c0e13d85`): geprüfte Berufsformen aus #454–#456 (ß-Schreibweisen, 190 Singularpaare, 13 abweichende Stämme) plus Dativ nach Begleitwörtern auf -en (`unseren Lehrer*innen` → „Lehrern“). Einzel-PRs geschlossen.
 - **#459** (`dac991b4`): **DOM-01 geschlossen.** Über Inline-Elemente getrennte Formen (`Lehrer<em>:innen</em>`, `<a>Lehrer</a>:innen`, `Mitarbeiter<b>Innen</b>`) werden erkannt; geändert wird nur der Markerteil, Umlautwechsel und dreigeteilte Formen bleiben bewusst unverändert. Dativauslöser im vorangehenden Element (`Mit <em>allen</em> Lehrer*innen`) wird erkannt.
 - **#460:** substantivierte Adjektive im markierten Plural (`die Angestellt:innen` → „die Angestellten“, `viele Angestellt:innen` → „viele Angestellte“, ohne eindeutigen Anker unverändert) sowie `Azubi:innen`, `Fan:innen`, `Flüchtling:innen`.
-- **#359** bleibt bewusst offen bzw. abgeschlossen als Kasusmehrdeutigkeit: `persönlichen Betreuer:innen` ohne linken Kontext wird nicht erzwungen; mit Kontext (`mit ihren persönlichen …`) korrekt.
+- **#359** ist als Kasusmehrdeutigkeit geschlossen (09.10.2026): `persönlichen Betreuer:innen` ohne linken Kontext wird nicht erzwungen; mit Kontext (`mit ihren persönlichen …`) korrekt.
 - Stichprobe 945 Formen (135 gängige Personenbezeichnungen × 7 Schreibweisen): nach diesen Änderungen werden alle realistisch gebräuchlichen Formen umgewandelt; verbleibende Treffer sind konstruierte bzw. ungebräuchliche Formen (`Hebamm:innen`, `Opfer:innen`, `Studierend:innen`).
 
-## Unabhängiger 0.7.2-Audit: aktueller Korrekturstand
+## Unabhängiger 0.7.2-Audit (historisch, Stand Oktober 2026)
+
+- **Einordnung (12.12.2026):** Die NO-GO-Aussagen dieses Abschnitts beschreiben den Stand vom Oktober. Seither sind 0.9.0, 0.9.1 und 0.9.3 veröffentlicht. Ob S3/S4 und die unabhängige Revalidierung weiter gelten, ist mit dem Nutzer zu klären.
 
 - Auditsnapshot `439a3e8`: 29 Befunde (8 P1, 20 P2, 1 P3), **weiterhin NO-GO** bis zur neuen unabhängigen Abnahme.
 - **Gemergt und gesamte PR-CI grün:** #378 DOM-02, #379 DOM-13/05, #380 LANG-09, #381 S1, #382 LANG-02, #383 LANG-01/03, #384 S2, #386 DOM-04, #387 Worker-Discovery-Flake, #388 DOM-07, #389 DOM-01 (Teilkorrektur), #390 DOM-08, **#392 DOM-09** (`9615b4ff`) und **#394 DOM-03** (`6c030ead`). #393 wurde nach Squash-Merge-Konflikt durch #394 ersetzt; die letztgenannte PR-CI war vollständig grün. Aktuellen `main`-HEAD bei Wiederaufnahme live prüfen.
@@ -172,18 +175,16 @@ Autorität: `main`
 ## Zuletzt verifizierte Produktbaseline
 
 - Repository `HyperCriSiS/Sprachverstand`. Für jede neue Arbeit den **aktuellen `main`-HEAD live** bestimmen; kein hier genannter Commit ersetzt diese Abfrage.
-- Letzter integrierter `main`-HEAD vor diesem Checkpoint: #568 (Gegenprüfung 31.10.), davor #565 (Gegenprüfung 30.10.), davor #562 (Gegenprüfung 29.10.), davor #559 (Gegenprüfung 28.10.), davor #558/#557 (gemeinsame Satzglied- und Listenerkennung), davor #554 (Gegenprüfung 27.10.), davor #551 (Restfälle #547–#551), davor #544 (Gegenprüfung 26.10., #540–#544), davor #537 (#531–#537), davor `75cce7a` (#528), davor #527 `8629def`, #525 `2df871b`, davor #524 `9ccb3fb`, #523 `4965fc4`, #522 `2104f83`, #520 `9a8b335`. `palemoon`: Sync #566. Vor Wiederaufnahme HEAD live prüfen.
-- Produktversion `0.7.2`, 93 integrierte Lexikonwellen (zuletzt PR **#374**); zuletzt dokumentierte öffentliche moderne Prerelease `v0.7.2-rc.12`. **Kein neuer Release-Tag oder Store-Submit** durch die Vorbereitung.
-- PR-CI für #372–#374 grün: Kernprüfungen, Performance, Chromium/Video, Gecko/Firefox, CodeQL und Sammelcheck.
-- **Nicht veröffentlichender** Gesamt-Preflight [Run #37975520305](https://github.com/HyperCriSiS/Sprachverstand/actions/runs/37975520305) auf Produktstand `b26f837` vollständig erfolgreich: fünf moderne Releasepakete und SHA-Prüfungen. Artefakt `11638965688` läuft am **23.10.2026, 18:48 UTC** ab. „Technisch grün“ bedeutet nicht „veröffentlicht“ oder „Store-freigegeben“.
+- Letzter Produktstand auf `main`: #612 (Version 0.9.3, `9a25944`), davor #608, #607 und #601. Danach nur README, Vorlagen und Entwicklungsabhängigkeiten. `palemoon`: Sync #613. Vor Wiederaufnahme HEAD live prüfen.
+- Produktversion `0.9.3` auf `main`, `thunderbird`, `palemoon` und `outlook`; letzter stabiler Tag `v0.9.3` (05.11.2026). 93 integrierte Lexikonwellen (zuletzt PR **#374**).
 
 ## Aktive Aufgaben und Blocker
 
-1. **Moderne Releases vorbereiten:** Gegen den aktuellen `main` prüfen; verbleibende **native Windows-Prüfungen** sowie manuelle Browser-/Store-Checks durchführen. Seit 04.11.2026 gibt es nur noch ein Chromium-ZIP; Edge, Opera und andere Chromium-Browser installieren aus dem Chrome Web Store (Nutzerentscheidung). Details: `docs/engineering/MODERN-RELEASE-READINESS-20261009.md`, `RELEASE-PREFLIGHT.md`.
-2. **Store-Environment / Issue #331:** `store-production`, AMO-/Chrome-Web-Store-Credentials und OIDC sind zuletzt **nicht als konfiguriert bzw. geprüft bestätigt**. Einrichtung und Rechteprüfung durch berechtigten Eigentümer; kein Store-Submit ohne diese Voraussetzungen.
+1. **Moderne Releases:** 0.9.0, 0.9.1 und 0.9.3 sind veröffentlicht. Seit 04.11.2026 gibt es nur noch ein Chromium-ZIP; Edge, Opera und andere Chromium-Browser installieren aus dem Chrome Web Store (Nutzerentscheidung). Details: `docs/engineering/MODERN-RELEASE-READINESS-20261009.md`, `RELEASE-PREFLIGHT.md`.
+2. **Store-Anbindung:** `store-production` ist eingerichtet (Issue #331 geschlossen), die AMO-Einreichung funktioniert (0.9.0, 0.9.1, 0.9.3). **Offen:** Der Chrome-Job von `store-publish.yml` scheitert an der Google-Anmeldung (Lauf 42049170128 vom 05.11.2026; die Environment-Variable `GCP_WORKLOAD_IDENTITY_PROVIDER` enthält noch einen Platzhalter). 0.9.3 ging über den Workflow nicht an den Chrome Web Store. Korrektur durch den Eigentümer.
 3. **Explizite Veröffentlichungsentscheidung:** Nutzer entscheidet über RC/stabile Version, Tag und Store-Ziele gesondert. Tags dürfen GitHub-Releasepakete erzeugen, aber **niemals automatisch Store-Submissions**. `store-publish.yml` nur **manuell** mit `mode: submit`, Tag, Ziel und Bestätigungsphrase; Eigentümeridentität einschließlich Reruns prüfen. Neueste Nutzerentscheidung: **kein zweiter Required Reviewer**; geschützter Branch, deaktivierter Admin-Bypass und fail-closed bleiben erforderlich. Ältere Hinweise auf einen verpflichtenden zweiten Reviewer sind überholt; tatsächlichen Workflow und `STORE-PRODUCTION-GATE.md` vor Umsetzung abgleichen.
-4. **Sprache / Issue #359:** isolierte mehrdeutige Dativform `persönlichen Betreuer:innen` bleibt bewusst unverändert (Kasusmehrdeutigkeit); keine unsichere pauschale Dativ-`n`-Anfügung. Nur präzise Korrekturen mit Positiv-, Negativ- und Satztests. Gezielte Real-Web-Stichproben nicht als repräsentative Precision-/Recall-Messung darstellen.
-5. **Pale Moon:** Main-Parität ist hergestellt (siehe Abschnitt Pale Moon). Eine Veröffentlichung folgt weiterhin erst nach den modernen Browsern und nur mit ausdrücklicher Freigabe.
+4. **Sprache (Dauerregel, Issue #359 geschlossen):** isolierte mehrdeutige Dativform `persönlichen Betreuer:innen` bleibt bewusst unverändert (Kasusmehrdeutigkeit); keine unsichere pauschale Dativ-`n`-Anfügung. Nur präzise Korrekturen mit Positiv-, Negativ- und Satztests. Gezielte Real-Web-Stichproben nicht als repräsentative Precision-/Recall-Messung darstellen.
+5. **Pale Moon:** Main-Parität ist hergestellt und 0.9.3 veröffentlicht (siehe Abschnitt Pale Moon).
 
 ## Dauerhafte Qualitäts- und Quellengrenzen
 
