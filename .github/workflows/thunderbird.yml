@@ -64,6 +64,40 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  live:
+    name: Echter Thunderbird
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:thunderbird
+      - name: Testabbild mit Thunderbird bauen
+        run: docker build -t sprachverstand-thunderbird-qa scripts/thunderbird-perf
+      # Öffnet HTML-Testmails im echten Thunderbird und schlägt fehl, wenn
+      # nicht jeder Absatz korrigiert wurde.
+      - name: Testmails im echten Thunderbird korrigieren
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/thunderbird-perf/prepare.py --paragraphs 20 --unique --output artifacts/thunderbird-live-html
+          docker run --rm --shm-size=1g \
+            --mount "type=bind,source=$PWD/artifacts/thunderbird-live-html,target=/qa" \
+            sprachverstand-thunderbird-qa \
+            sh -c 'Xvfb :1 -ac -screen 0 1280x1024x24 & export DISPLAY=:1; python -u probe.py'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: thunderbird-live-diagnose
+          path: |
+            artifacts/thunderbird-live-html/tb.log
+            artifacts/thunderbird-live-html/results-*.json
+          retention-days: 7
+
   release:
     name: Thunderbird-Release
     if: startsWith(github.ref, 'refs/tags/thunderbird-v')
