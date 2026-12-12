@@ -5,6 +5,12 @@ dokumentiert.
 
 ## Unveröffentlicht
 
+### Tests
+
+- Die CI lädt die Erweiterung bei jedem Pull Request in ein echtes Pale Moon
+  und prüft eine Testseite: Korrektur, geschützte Bereiche und eine
+  gespeicherte Abschaltung.
+
 ### Behoben
 
 - Überschreitet eine synchronisierte Kategorie das Größenlimit, übernimmt das
