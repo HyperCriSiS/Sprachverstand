@@ -96,6 +96,10 @@ This existing functional defect is separate from the concurrency optimization;
 it is not repaired or hidden by it. Compose plaintext processing is a separate
 path and is not implicated by this display test.
 
+Fixed on 13.12.2026: `pre.moz-quote-pre` no longer counts as code. Plain `PRE`,
+`CODE` and editors stay protected. The CI job "Echter Thunderbird" now runs the
+plain fixture too.
+
 ## Third optimization round: ordinary text first
 
 Profiling: the Gecko profiler (`MOZ_PROFILER_STARTUP`, dumped through

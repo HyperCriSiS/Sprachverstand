@@ -83,6 +83,20 @@ describe("shouldProcessTextNode", () => {
     expect(shouldProcessTextNode(codeNode)).toBe(false);
     expect(shouldProcessTextNode(editorNode)).toBe(false);
   });
+
+  it("akzeptiert Thunderbirds Klartextmails, schützt aber weiter Code und Editoren", () => {
+    document.body.innerHTML = `
+      <div class="moz-text-plain"><pre wrap="" class="moz-quote-pre" id="mail">Hallo Nutzer:innen <code>Nutzer:innen</code></pre></div>
+      <pre id="code">Nutzer:innen</pre>
+      <div contenteditable="true"><pre class="moz-quote-pre" id="editor">Nutzer:innen</pre></div>
+    `;
+    const text = (selector: string): Text => document.querySelector(selector)?.firstChild as Text;
+
+    expect(shouldProcessTextNode(text("#mail"))).toBe(true);
+    expect(shouldProcessTextNode(text("#mail code"))).toBe(false);
+    expect(shouldProcessTextNode(text("#code"))).toBe(false);
+    expect(shouldProcessTextNode(text("#editor"))).toBe(false);
+  });
 });
 
 describe("shouldProcessAccessibleAttribute", () => {

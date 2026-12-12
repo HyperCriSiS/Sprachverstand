@@ -157,7 +157,9 @@ function isOptionWithoutValue(element: Element): boolean {
 // input this way. Converting the mirror desynchronises it from the real
 // input (verified on the TypeScript playground, 04.11.2026).
 export function hasOwnTextProtection(element: Element): boolean {
-  if (excludedTags.has(element.tagName) || isOptionWithoutValue(element) ||
+  // Thunderbird zeigt Klartextmails als `pre.moz-quote-pre`: Fließtext, kein Code.
+  const plainMail = element.tagName === "PRE" && element.classList.contains("moz-quote-pre");
+  if ((excludedTags.has(element.tagName) && !plainMail) || isOptionWithoutValue(element) ||
       isContentEditable(element) ||
       element.hasAttribute("data-sprachverstand-ignore") ||
       element.getAttribute("aria-hidden")?.toLowerCase() === "true") return true;
