@@ -37,6 +37,8 @@ try:
   assert expected>0 and reports[index]['done'] is not None and reports[index]['corrected']==reports[index]['paragraphs']==expected, reports[index]
   print('REPORT',json.dumps(reports[index]),flush=True)
  Path('/qa/results-'+os.environ.get('VARIANT','baseline')+'.json').write_text(json.dumps(reports,indent=2))
+ # Thunderbird logs an error when a queried script id is not registered.
+ assert 'does not exist' not in Path('/qa/tb.log').read_text(errors='replace'), 'Console error in tb.log'
 finally:
  process.terminate()
  server.shutdown()

@@ -17,7 +17,7 @@ export type ThunderbirdComposeApi = ExtensionApi & {
     readonly onRemoved: {addListener(listener: () => void): void};
   };
   readonly scripting: {readonly compose: {
-    getRegisteredScripts(filter: {ids: string[]}): Promise<readonly {id: string}[]>;
+    getRegisteredScripts(): Promise<readonly {id: string}[]>;
     registerScripts(scripts: {id: string; js: string[]}[]): Promise<void>;
     unregisterScripts(filter: {ids: string[]}): Promise<void>;
   }};

@@ -11,7 +11,9 @@ export function connectComposeCorrection(api: ThunderbirdComposeApi): void {
   function reconcile(): void {
     registration = registration.catch(() => undefined).then(async () => {
       if (!await api.permissions.contains({permissions: ["compose"]})) return;
-      const registered = await api.scripting.compose.getRegisteredScripts({ids: [composeScriptId]});
+      // Ohne Filter, siehe registerMessageScript.
+      const registered = (await api.scripting.compose.getRegisteredScripts())
+        .filter(script => script.id === composeScriptId);
       if (await enabled()) {
         if (!registered.length) await api.scripting.compose.registerScripts([{id: composeScriptId, js: ["compose-ready.js"]}]);
       } else if (registered.length) await api.scripting.compose.unregisterScripts({ids: [composeScriptId]});
