@@ -79,13 +79,14 @@ jobs:
       - name: Testabbild mit Thunderbird bauen
         run: docker build -t sprachverstand-thunderbird-qa scripts/thunderbird-perf
       # Öffnet HTML- und Klartext-Testmails im echten Thunderbird und schlägt
-      # fehl, wenn nicht jeder Absatz korrigiert wurde.
+      # fehl, wenn nicht jeder Absatz korrigiert wurde. Öffnet außerdem eine
+      # Antwort und prüft, dass der Entwurf im Verfassen-Fenster korrigiert ist.
       - name: Testmails im echten Thunderbird korrigieren
         shell: bash
         run: |
           set -euo pipefail
           for format in html plain; do
-            python3 scripts/thunderbird-perf/prepare.py --format "$format" --paragraphs 20 --unique --output "artifacts/thunderbird-live-$format"
+            python3 scripts/thunderbird-perf/prepare.py --format "$format" --compose --paragraphs 20 --unique --output "artifacts/thunderbird-live-$format"
             docker run --rm --shm-size=1g \
               --mount "type=bind,source=$PWD/artifacts/thunderbird-live-$format,target=/qa" \
               sprachverstand-thunderbird-qa \
