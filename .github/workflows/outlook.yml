@@ -36,6 +36,29 @@ jobs:
       - name: Manifest bei Microsoft prüfen
         run: npx --yes office-addin-manifest@3.0.1 validate dist/outlook/manifest.xml
 
+  # Outlook selbst braucht ein Microsoft-Konto und läuft hier nicht. Der Job
+  # lädt das gebaute Add-in in echte Browser, ersetzt nur Office.js durch
+  # einen Nachbau und bedient Seitenbereich, Lesefenster und die Korrektur
+  # beim Antworten. Dazu die Browser-Erweiterung dieser Linie im echten Browser.
+  live:
+    name: Add-in im echten Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:outlook
+      - run: npm run test:browser:outlook -- chromium
+      - run: npm run test:browser:outlook -- firefox
+      - run: npm run build:firefox
+      - run: npm run test:browser:firefox
+      - run: npm run build:chromium
+      - run: npm run test:browser:chromium
+
   # Stellt das Add-in unter GitHub Pages bereit, damit es sich ohne eigenen
   # Server in Outlook laden lässt. Das Manifest liegt unter .../manifest.xml.
   pages:
