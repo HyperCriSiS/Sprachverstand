@@ -10,6 +10,9 @@ dokumentiert.
 - Die CI lädt die Erweiterung bei jedem Pull Request in ein echtes Pale Moon
   und prüft eine Testseite: Korrektur, geschützte Bereiche und eine
   gespeicherte Abschaltung.
+- Derselbe Lauf bedient jetzt auch Popup und Einstellungsseite: Zähler im
+  Popup, Aus- und Einschalten im Popup, Abschalten und Speichern in den
+  Einstellungen.
 
 ### Behoben
 

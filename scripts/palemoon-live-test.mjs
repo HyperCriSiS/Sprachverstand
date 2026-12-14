@@ -50,6 +50,98 @@ const untouched = {
 };
 const corrected = { ...untouched, staticText: "Nutzer", accessibleLabel: "Nutzer", dynamicText: "Nutzer" };
 
+// Pale Moon lässt sich nicht fernsteuern. Für die Bedienung von Popup und
+// Einstellungsseite legt der Test deshalb eine zweite, nur im Testprofil
+// vorhandene Erweiterung an. Sie läuft mit Browserrechten, bedient die
+// Oberfläche wie ein Mensch (Klicks) und meldet jeden Schritt.
+const driverId = "{5b9c4d1e-7a2f-4c3b-9e8d-1f2a3b4c5d6e}";
+const driverManifest = `<?xml version="1.0" encoding="UTF-8"?>
+<RDF xmlns="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:em="http://www.mozilla.org/2004/em-rdf#">
+  <Description about="urn:mozilla:install-manifest">
+    <em:id>${driverId}</em:id>
+    <em:type>2</em:type>
+    <em:name>Sprachverstand-Testtreiber</em:name>
+    <em:version>1</em:version>
+    <em:bootstrap>true</em:bootstrap>
+    <em:targetApplication>
+      <Description>
+        <em:id>{8de7fcbb-c55c-4fbe-bfc5-fc555c87dbc4}</em:id>
+        <em:minVersion>1.0</em:minVersion>
+        <em:maxVersion>*</em:maxVersion>
+      </Description>
+    </em:targetApplication>
+  </Description>
+</RDF>`;
+const driverScript = (port) => `
+Components.utils.import("resource://gre/modules/Services.jsm");
+function drive(win) {
+  function report(data) {
+    var request = new win.XMLHttpRequest();
+    request.open("POST", "http://127.0.0.1:${port}/driver");
+    request.send(JSON.stringify(data));
+  }
+  var sleep = function (ms) { return new win.Promise(function (resolve) { win.setTimeout(resolve, ms); }); };
+  var until = async function (label, probe) {
+    for (var attempt = 0; attempt < 120; attempt++) {
+      var value;
+      try { value = probe(); } catch (error) { value = undefined; }
+      if (value) return value;
+      await sleep(250);
+    }
+    throw new Error("Zeitüberschreitung: " + label);
+  };
+  (async function () {
+    var fixtureTab = win.gBrowser.selectedTab;
+    var fixture = win.gBrowser.selectedBrowser;
+    var pageText = function () { return fixture.contentDocument.querySelector("#static-target").textContent; };
+    var pageIs = function (text) { return function () { return pageText() === text; }; };
+    await until("Seite korrigiert", pageIs("Nutzer"));
+    report({step: "start"});
+
+    win.SprachverstandPaleMoonUI.togglePopup(win.document.getElementById("nav-bar"));
+    var popup = win.document.getElementById("sprachverstand-popup-browser");
+    var inPopup = function (selector) { return popup.contentDocument.querySelector(selector); };
+    await until("Popup zeigt Zähler", function () {
+      return inPopup("#enabled").checked && /[1-9]/.test(inPopup("#count").textContent);
+    });
+    report({step: "popup", count: inPopup("#count").textContent.trim()});
+    inPopup("#enabled").click();
+    await until("Seite nach Abschalten im Popup unverändert", pageIs("Nutzer:innen"));
+    report({step: "popup-aus"});
+    inPopup("#enabled").click();
+    await until("Seite nach Einschalten im Popup korrigiert", pageIs("Nutzer"));
+    report({step: "popup-an"});
+    win.SprachverstandPaleMoonUI.togglePopup(win.document.getElementById("nav-bar"));
+
+    var optionsTab = win.gBrowser.addTab("chrome://sprachverstand/content/options/options.html");
+    win.gBrowser.selectedTab = optionsTab;
+    var options = win.gBrowser.getBrowserForTab(optionsTab);
+    var inOptions = function (selector) { return options.contentDocument.querySelector(selector); };
+    await until("Einstellungsseite geladen", function () { return inOptions("#enabled").checked; });
+    inOptions("#enabled").click();
+    inOptions("#save-settings").click();
+    win.gBrowser.selectedTab = fixtureTab;
+    await until("Seite nach Speichern der Einstellungen unverändert", pageIs("Nutzer:innen"));
+    report({step: "optionen-aus"});
+    report({step: "fertig"});
+  })().catch(function (error) { report({error: String(error)}); });
+}
+function startup() {
+  var timer = Components.classes["@mozilla.org/timer;1"].createInstance(Components.interfaces.nsITimer);
+  timer.initWithCallback({notify: function () {
+    var win = Services.wm.getMostRecentWindow("navigator:browser");
+    if (!win || !win.gBrowser || !win.SprachverstandPaleMoonUI) return;
+    timer.cancel();
+    drive(win);
+  }}, 500, Components.interfaces.nsITimer.TYPE_REPEATING_SLACK);
+  this.timer = timer;
+}
+function shutdown() {}
+function install() {}
+function uninstall() {}
+`;
+const driverSteps = ["start", "popup", "popup-aus", "popup-an", "optionen-aus", "fertig"];
+
 function sleep(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -57,14 +149,17 @@ function sleep(milliseconds) {
 // Startet Pale Moon mit einem frischen Profil und liefert den letzten
 // gemeldeten Zustand: sobald er `expected` entspricht, sonst nach Ablauf.
 // `settleMs` hält einen passenden Zustand so lange unter Beobachtung.
-async function run(name, expected, { storedSettings, settleMs = 0 } = {}) {
+// Mit `driver` zählt statt des Seitenzustands die Schrittfolge des Testtreibers.
+async function run(name, expected, { storedSettings, settleMs = 0, driver = false } = {}) {
   const reports = [];
+  const driverReports = [];
   const server = http.createServer((request, response) => {
     if (request.method === "POST") {
       let body = "";
       request.on("data", (chunk) => { body += chunk; });
       request.on("end", () => {
-        reports.push({ at: Date.now(), state: JSON.parse(body) });
+        if (request.url === "/driver") driverReports.push(JSON.parse(body));
+        else reports.push({ at: Date.now(), state: JSON.parse(body) });
         response.end();
       });
       return;
@@ -78,6 +173,12 @@ async function run(name, expected, { storedSettings, settleMs = 0 } = {}) {
   mkdirSync(path.join(profile, "extensions"));
   // Eine Datei mit dem Namen der Erweiterungs-ID verweist auf den Build.
   writeFileSync(path.join(profile, "extensions", extensionId), extensionDirectory);
+  if (driver) {
+    const driverDirectory = path.join(profile, "extensions", driverId);
+    mkdirSync(driverDirectory);
+    writeFileSync(path.join(driverDirectory, "install.rdf"), driverManifest);
+    writeFileSync(path.join(driverDirectory, "bootstrap.js"), driverScript(server.address().port));
+  }
   const prefs = {
     "extensions.autoDisableScopes": 0,
     "extensions.enabledScopes": 15,
@@ -107,6 +208,11 @@ async function run(name, expected, { storedSettings, settleMs = 0 } = {}) {
   try {
     while (Date.now() < deadline && !startError) {
       await sleep(250);
+      if (driver) {
+        const step = driverReports.at(-1);
+        if (step?.error || step?.step === "fertig") break;
+        continue;
+      }
       const last = reports.at(-1);
       if (!last || !matches(last.state)) {
         matchingSince = undefined;
@@ -123,6 +229,15 @@ async function run(name, expected, { storedSettings, settleMs = 0 } = {}) {
   }
 
   if (startError) throw new Error(`Pale Moon konnte nicht gestartet werden: ${startError.message}`);
+  if (driver) {
+    const steps = driverReports.map((entry) => entry.step ?? entry.error);
+    // Die Testseite enthält drei Ersetzungen: Text, Attribut, nachgeladener Text.
+    if (JSON.stringify(steps) !== JSON.stringify(driverSteps) || driverReports[1].count !== "3") {
+      throw new Error(`${name}: erwartet ${JSON.stringify(driverSteps)}, gemeldet ${JSON.stringify(driverReports)}`);
+    }
+    console.log(`${name} erfolgreich: palemoon ${JSON.stringify(driverReports)}`);
+    return;
+  }
   const last = reports.at(-1)?.state;
   if (!matches(last) || Date.now() - matchingSince < settleMs) {
     throw new Error(`${name}: erwartet ${JSON.stringify(expected)}, gemeldet ${JSON.stringify(last)} (${reports.length} Meldungen)`);
@@ -133,3 +248,6 @@ async function run(name, expected, { storedSettings, settleMs = 0 } = {}) {
 await run("Echter Pale-Moon-Test", corrected);
 // Eine gespeicherte Abschaltung muss ankommen und fünf Sekunden lang halten.
 await run("Abgeschaltete Erweiterung", untouched, { storedSettings: { enabled: false }, settleMs: 5_000 });
+// Popup und Einstellungsseite bedienen: Zähler, Aus- und Einschalten im
+// Popup, Abschalten und Speichern in den Einstellungen.
+await run("Popup und Einstellungen", undefined, { driver: true });
