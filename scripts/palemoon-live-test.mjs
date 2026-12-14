@@ -81,6 +81,7 @@ function drive(win) {
     request.send(JSON.stringify(data));
   }
   var sleep = function (ms) { return new win.Promise(function (resolve) { win.setTimeout(resolve, ms); }); };
+  var diagnose = function () { return ""; };
   var until = async function (label, probe) {
     for (var attempt = 0; attempt < 120; attempt++) {
       var value;
@@ -88,7 +89,9 @@ function drive(win) {
       if (value) return value;
       await sleep(250);
     }
-    throw new Error("Zeitüberschreitung: " + label);
+    var details;
+    try { details = diagnose(); } catch (error) { details = String(error); }
+    throw new Error("Zeitüberschreitung: " + label + " " + details);
   };
   (async function () {
     var fixtureTab = win.gBrowser.selectedTab;
@@ -98,9 +101,18 @@ function drive(win) {
     await until("Seite korrigiert", pageIs("Nutzer"));
     report({step: "start"});
 
+    // Ohne Fenstermanager (xvfb in der CI) hat das Fenster keinen Fokus und
+    // das Panel schlösse sich sofort wieder.
+    win.document.getElementById("sprachverstand-popup-panel").setAttribute("noautohide", "true");
     win.SprachverstandPaleMoonUI.togglePopup(win.document.getElementById("nav-bar"));
     var popup = win.document.getElementById("sprachverstand-popup-browser");
     var inPopup = function (selector) { return popup.contentDocument.querySelector(selector); };
+    diagnose = function () {
+      return JSON.stringify({panel: win.document.getElementById("sprachverstand-popup-panel").state,
+        url: popup.contentDocument.location.href, ready: popup.contentDocument.readyState,
+        enabled: inPopup("#enabled") && inPopup("#enabled").checked,
+        count: inPopup("#count") && inPopup("#count").textContent});
+    };
     await until("Popup zeigt Zähler", function () {
       return inPopup("#enabled").checked && /[1-9]/.test(inPopup("#count").textContent);
     });
