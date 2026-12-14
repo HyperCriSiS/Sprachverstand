@@ -98,4 +98,12 @@ describe("compose registration and application", () => {
     api.storage.onChanged.addListener.mock.calls[0]![0]({[composeSettingKey]: {newValue: false}}, "local");
     await vi.waitFor(() => expect(api.scripting.compose.unregisterScripts).toHaveBeenCalledWith({ids: ["sprachverstand-compose-on-open"]}));
   });
+  it("asks for all registered scripts without a filter and ignores foreign ids", async () => {
+    const {api} = setup();
+    await vi.waitFor(() => expect(api.scripting.compose.registerScripts).toHaveBeenCalledOnce());
+    expect(api.scripting.compose.getRegisteredScripts).toHaveBeenCalledWith();
+    api.scripting.compose.getRegisteredScripts.mockResolvedValue([{id: "other"}]);
+    api.storage.onChanged.addListener.mock.calls[0]![0]({[composeSettingKey]: {newValue: true}}, "local");
+    await vi.waitFor(() => expect(api.scripting.compose.registerScripts).toHaveBeenCalledTimes(2));
+  });
 });

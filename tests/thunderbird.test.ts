@@ -16,6 +16,8 @@ describe("Thunderbird message display registration", () => {
     expect(api.registerScripts).toHaveBeenCalledWith([{
       id: "sprachverstand-message-display", js: ["content.js"], runAt: "document_end"
     }]);
+    // A filter for a not yet registered id makes Thunderbird log an error.
+    expect(api.getRegisteredScripts).toHaveBeenCalledWith();
   });
 
   it("keeps an existing registration after background restart", async () => {
