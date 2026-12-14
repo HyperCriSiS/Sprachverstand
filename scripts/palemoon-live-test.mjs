@@ -101,6 +101,9 @@ function drive(win) {
     await until("Seite korrigiert", pageIs("Nutzer"));
     report({step: "start"});
 
+    // Ohne Fenstermanager (xvfb in der CI) hat das Fenster keinen Fokus und
+    // das Panel schlösse sich sofort wieder.
+    win.document.getElementById("sprachverstand-popup-panel").setAttribute("noautohide", "true");
     win.SprachverstandPaleMoonUI.togglePopup(win.document.getElementById("nav-bar"));
     var popup = win.document.getElementById("sprachverstand-popup-browser");
     var inPopup = function (selector) { return popup.contentDocument.querySelector(selector); };
