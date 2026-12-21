@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # Reine Doku-Änderungen bauen nichts. Nicht bei Pull Requests, dort sind die Prüfungen Pflicht.
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   pull_request:
     branches: [main]
 
