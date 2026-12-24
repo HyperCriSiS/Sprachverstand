@@ -1,6 +1,6 @@
 # Aktueller Arbeitsstand
 
-Stand: 2026-12-12  
+Stand: 2026-12-24  
 Autorität: `main`
 
 > **Nur aktiver Übergabe-Checkpoint.** Der [vollständige bisherige Stand](archive/CURRENT-WORK-SNAPSHOT-20261009.md) ist unverändert archiviert. Das Archiv **nicht routinemäßig lesen**: frühere „Nächste Schritte“, Store-Vorgaben und CI-Stände können überholt sein. Bei Widersprüchen neuere nachgewiesene Entscheidungen bevorzugen.
@@ -134,6 +134,16 @@ Autorität: `main`
   - Changelog-Einträge nur als Fragment.
   - Keine KI-Namen in PRs, Commits, Tests oder Doku (Nutzerentscheidung 24.10.2026).
 
+## Webanalyse mit Common Crawl (begonnen 24.12.2026)
+
+- Ziel: Lücken in Regeln und Lexikon an sehr vielen echten Seiten finden. Ablauf, Skripte und Grenzen: [COMMON-CRAWL.md](COMMON-CRAWL.md).
+- Datenbasis: Crawl `CC-MAIN-2026-51`, nur `.de`, deutschsprachige HTML-Seiten mit Status 200. Index: `cdx-00164.gz` ab Byte 750072085 bis `cdx-00177.gz` bis Byte 129588695, dazwischen zwölf ganze Dateien (10,23 GiB).
+- Auswahl: 118,0 Mio. Indexzeilen, 77,6 Mio. Seiten auf 1,93 Mio. Domains, zusammen 2.616 GB, verteilt auf 64 Runden und `rest.tsv`. Runde 0 enthält von jeder Domain eine Seite (1,93 Mio. Seiten, 50,7 GB).
+- Abruf: läuft seit 24.12.2026 mit 5 Anfragen pro Sekunde (rund 430.000 Seiten am Tag). Datengrenze 500 GB; sie reicht bis in Runde 22 (rund 17,4 Mio. Seiten). Schneller geht es per Einzelabruf nicht, Common Crawl sperrt sonst den Absender.
+- Stand und Fortsetzung: `STAND.json` und die `.idx.tsv` im Paketordner des lokalen Datenordners. Ergebnisse je Paket unter `artifacts/commoncrawl-20261224/`. Beides ist nicht versioniert.
+- Regelstand der Auswertung: `main` bei `c9bb6fc`.
+- Nächste Schritte: Kontexte gegen die 119.535 bekannten der Welle deep10000 abgleichen, neue Reste nach Wortform gruppieren und sichten, daraus Lexikon-Wellen und Regel-PRs mit Tests. Offen: ob zusätzlich ganze WARC-Dateien geladen werden (Entscheidung des Eigentümers wegen des Datenverkehrs).
+
 ## Pale Moon (Abschnitt vom 22.10.2026, Stand ergänzt am 12.12.2026)
 
 - `palemoon` ist auf Main-Parität: #494, #506 (#503–#505), #512 (#507–#511), #516 (#515), #521 (#517–#519), #526 (#523–#525), #529 (#528), #538 (#531–#537), #545 (#540–#544), #552 (#547–#551), #556 (#554), #560 (#557–#559), #563 (#562) und #566 (#565, #568), danach weitere Syncs und Port-Korrekturen bis #613 (Version 0.9.3, `215cd9a`). Veröffentlicht: `v0.9.1-palemoon.2` und `v0.9.3-palemoon.1`. Der CI-Schritt „Gemeinsame Produktfunktionen … mit main abgleichen“ verlangt identische Pfade `src/core`, `src/rules`, `src/settings` usw. Nach jedem `main`-Merge, der diese Pfade ändert, den Sync nachziehen.
@@ -185,6 +195,7 @@ Autorität: `main`
 3. **Explizite Veröffentlichungsentscheidung:** Nutzer entscheidet über RC/stabile Version, Tag und Store-Ziele gesondert. Tags dürfen GitHub-Releasepakete erzeugen, aber **niemals automatisch Store-Submissions**. `store-publish.yml` nur **manuell** mit `mode: submit`, Tag, Ziel und Bestätigungsphrase; Eigentümeridentität einschließlich Reruns prüfen. Neueste Nutzerentscheidung: **kein zweiter Required Reviewer**; geschützter Branch, deaktivierter Admin-Bypass und fail-closed bleiben erforderlich. Ältere Hinweise auf einen verpflichtenden zweiten Reviewer sind überholt; tatsächlichen Workflow und `STORE-PRODUCTION-GATE.md` vor Umsetzung abgleichen.
 4. **Sprache (Dauerregel, Issue #359 geschlossen):** isolierte mehrdeutige Dativform `persönlichen Betreuer:innen` bleibt bewusst unverändert (Kasusmehrdeutigkeit); keine unsichere pauschale Dativ-`n`-Anfügung. Nur präzise Korrekturen mit Positiv-, Negativ- und Satztests. Gezielte Real-Web-Stichproben nicht als repräsentative Precision-/Recall-Messung darstellen.
 5. **Pale Moon:** Main-Parität ist hergestellt und 0.9.3 veröffentlicht (siehe Abschnitt Pale Moon).
+6. **Webanalyse mit Common Crawl:** Abruf und Auswertung laufen (siehe Abschnitt oben). Sichtung der Ergebnisse steht aus.
 
 ## Dauerhafte Qualitäts- und Quellengrenzen
 
