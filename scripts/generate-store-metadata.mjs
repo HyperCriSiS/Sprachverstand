@@ -113,7 +113,7 @@ for (const locale of locales) {
 
   rows.push({
     locale: code,
-    name: "Sprachverstand",
+    name: "Sprachverstand - Ohne Gender",
     summary: summary.trim(),
     description: listing.description.trim(),
     chromeDescription: createChromeDescription(

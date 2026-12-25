@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "minimum_chrome_version": "148",
-  "name": "__MSG_extensionName__",
-  "version": "0.9.3",
+  "name": "Sprachverstand - Ohne Gender",
+  "version": "0.9.4",
   "homepage_url": "https://github.com/HyperCriSiS/Sprachverstand",
   "description": "__MSG_extensionDescription__",
   "permissions": [

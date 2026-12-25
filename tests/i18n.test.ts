@@ -218,7 +218,11 @@ describe("WebExtension localization", () => {
         await readFile(`manifests/${target}.json`, "utf8")
       ) as Record<string, unknown>;
       expect(manifest.default_locale).toBe("de");
-      expect(manifest.name).toBe("__MSG_extensionName__");
+      // Der Chrome Web Store kennt keinen eigenen Namen: Der Suchzusatz steht im Paket.
+      expect(manifest.name).toBe(
+        target === "chromium" ? "Sprachverstand - Ohne Gender" : "__MSG_extensionName__"
+      );
+      expect((manifest.action as { default_title: string }).default_title).toBe("__MSG_extensionName__");
       expect(manifest.description).toBe("__MSG_extensionDescription__");
     }
   });

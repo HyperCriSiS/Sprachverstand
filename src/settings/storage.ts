@@ -1,6 +1,7 @@
 import { getExtensionApi, type StorageChange } from "../browser/api";
 import {
   currentSettingsRevision,
+  defaultSettings,
   enabledRuleGroupIdsFromRevision,
   normalizeSettings,
   syncCategoryIds,
@@ -359,6 +360,15 @@ async function pushSynchronizedSettings(normalized: Settings): Promise<void> {
       `Die Einstellungen wurden lokal gespeichert. Die Browser-Synchronisierung überschreitet mit ${details} das sichere Limit von ${maximumSyncItemBytes} Byte pro Kategorie; diese Kategorie behält auf anderen Geräten ihren bisherigen Stand. Bitte weniger Einträge synchronisieren oder die Kategorie lokal belassen.`
     );
   }
+}
+
+// Nur Neuinstallationen starten im Popup mit den Änderungen; der Standard
+// bleibt „Optionen“, damit sich für Bestandsnutzer nichts verschiebt. Ohne
+// saveSettings: Dessen Sperre würde einen vorhandenen Sync-Stand übergehen.
+export async function startNewInstallationWithCorrections(): Promise<void> {
+  const { local } = getExtensionApi().storage;
+  if ((await local.get(localSettingsKey))[localSettingsKey] !== undefined) return;
+  await local.set({ [localSettingsKey]: { ...defaultSettings, popupStartView: "corrections" } });
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {

@@ -70,7 +70,10 @@ function assert(condition, message) {
 function validateCommonManifest(target, manifest) {
   assert(manifest.manifest_version === 3, `${target}: Manifest V3 erwartet.`);
   assert(manifest.version === packageJson.version, `${target}: Versionsabweichung.`);
-  assert(manifest.name === "__MSG_extensionName__", `${target}: lokalisierter Name fehlt.`);
+  assert(
+    ["__MSG_extensionName__", "Sprachverstand - Ohne Gender"].includes(manifest.name),
+    `${target}: unerwarteter Name.`
+  );
   assert(
     manifest.description === "__MSG_extensionDescription__",
     `${target}: lokalisierte Beschreibung fehlt.`

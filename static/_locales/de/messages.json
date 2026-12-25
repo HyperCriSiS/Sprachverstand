@@ -3,7 +3,7 @@
     "message": "Sprachverstand"
   },
   "extensionDescription": {
-    "message": "Gendern von Webseiten entfernen: Gendersternchen, Doppelpunkt und Binnen-I werden lokal umgewandelt. Ohne Tracking."
+    "message": "Gendern ausschalten: entfernt Gendersprache von Webseiten, vom Gendersternchen bis zum Binnen-I. Grammatisch korrekt, ohne Tracking."
   },
   "active": {
     "message": "Aktiv"

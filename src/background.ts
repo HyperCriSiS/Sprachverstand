@@ -5,6 +5,7 @@ import {isLocalTransformRequest, isLocalTransformBatchRequest, type LocalTransfo
 import {expandSharedLocalTransformBatch} from "./core/shared-local-transform-batch";
 import {transformTextWithSummary} from "./core/transform-text";
 import {defaultRules} from "./rules";
+import {startNewInstallationWithCorrections} from "./settings/storage";
 import {maximumReportedReplacementSummaries, aggregateReplacementSummaries} from "./core/replacement-summary";
 
 interface ReplacementSummaryEntry {
@@ -447,6 +448,10 @@ function transformLocalRequest(request: LocalTransformRequest) {
   // back into the page renderer. No distinct pair or count is discarded.
   return {...result, summaries: aggregateReplacementSummaries(result.summaries)};
 }
+
+api.runtime.onInstalled?.addListener(({ reason }) => {
+  if (reason === "install") void startNewInstallationWithCorrections();
+});
 
 api.runtime.onMessage.addListener(async (message, sender) => {
   const batch = isLocalTransformBatchRequest(message) ? message : expandSharedLocalTransformBatch(message);
