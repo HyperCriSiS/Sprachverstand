@@ -1,3 +1,4 @@
+import { startsSalutation } from "./double-forms";
 import type { Rule, TransformResult } from "../core/rule";
 import {lazyPattern} from "../core/lazy-pattern";
 import {
@@ -112,6 +113,30 @@ const inflectedPhrasePattern = lazyPattern(
   "giu"
 );
 
+// `Liebe Leserin, lieber Leser`: Anrede mit beiden Singularformen.
+const salutationPattern =
+  /(?<![\p{L}\p{M}])((?:sehr\s+)?(?:lieb|geehrt|verehrt|wert))(er?)\s+([\p{L}\p{M}’'-]+)(?:,\s+|\s+(?:und|oder|bzw\.|beziehungsweise)\s+|\s*\/\s*)(?:\1)(er?)\s+([\p{L}\p{M}’'-]+)(?![\p{L}\p{M}])/giu;
+
+function transformSalutations(input: string): TransformResult {
+  let replacements = 0;
+  const text = input.replace(salutationPattern, (match: string, adjective: string,
+    leftEnding: string, left: string, rightEnding: string, right: string, offset: number) => {
+    if (leftEnding === rightEnding || !startsSalutation(input, offset)) return match;
+    const masculine = leftEnding === "e" ? mapPair(left, right) : mapPair(right, left);
+    if (!masculine) return match;
+    replacements += 1;
+    return `${adjective}${/\p{Ll}/u.test(adjective) ? "er" : "ER"} ${masculine}`;
+  });
+  return {text, replacements};
+}
+
+// Ersetzt die Artikelgruppe einen Satzanfang, bleibt er großgeschrieben.
+function withCaseOf(source: string, determiner: string): string {
+  return /^\p{Lu}/u.test(source)
+    ? determiner.charAt(0).toLocaleUpperCase(locale) + determiner.slice(1)
+    : determiner;
+}
+
 function isRejectedPair(left: string, right: string): boolean {
   const normalizedLeft = left.toLocaleLowerCase(locale);
   const normalizedRight = right.toLocaleLowerCase(locale);
@@ -163,7 +188,9 @@ function transformInflectedPhrases(input: string): TransformResult {
     ) => {
       // „und“ verbindet bei Singularpersonen potenziell zwei tatsächlich
       // verschiedene Menschen. Ohne semantischen Beleg keine Zusammenziehung.
-      if (matchedConnector.trim().toLocaleLowerCase(locale) === "und") {
+      // `jede … und jeder …` und `keine … und kein …` meinen dagegen alle.
+      if (matchedConnector.trim().toLocaleLowerCase(locale) === "und" &&
+          !/^(?:jede|kein)/iu.test(leftDeterminer)) {
         return match;
       }
 
@@ -188,7 +215,7 @@ function transformInflectedPhrases(input: string): TransformResult {
             );
           if (masculineNoun) {
             replacements += 1;
-            return rightDeterminer + rightWhitespace + masculineNoun;
+            return withCaseOf(leftDeterminer, rightDeterminer) + rightWhitespace + masculineNoun;
           }
         }
 
@@ -261,7 +288,7 @@ export const singularDoubleFormsRule: Rule = {
     // All current lexical pairs require a feminine -in form; the separate
     // mann/frau shorthand is the only exception.
     if (!/in(?![a-z])|frau/iu.test(input)) return {text: input, replacements: 0};
-    if (!/[/&:]|und|oder|bzw\.|beziehungsweise/iu.test(input)) {
+    if (!/[/&:,]|und|oder|bzw\.|beziehungsweise/iu.test(input)) {
       return {text: input, replacements: 0};
     }
     const shorthandResult = transformMannFrauShorthand(input);
@@ -269,13 +296,15 @@ export const singularDoubleFormsRule: Rule = {
       shorthandResult.text,
       kaufmannFrauShorthandPattern
     );
-    const phraseResult = transformInflectedPhrases(kaufmannResult.text);
+    const salutationResult = transformSalutations(kaufmannResult.text);
+    const phraseResult = transformInflectedPhrases(salutationResult.text);
     const wordResult = transformSingularDoubleForms(phraseResult.text);
     return {
       text: wordResult.text,
       replacements:
         shorthandResult.replacements +
         kaufmannResult.replacements +
+        salutationResult.replacements +
         phraseResult.replacements +
         wordResult.replacements
     };

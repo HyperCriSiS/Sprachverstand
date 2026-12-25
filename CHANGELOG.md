@@ -12,6 +12,11 @@ dokumentiert.
 - Weitere Personenbezeichnungen werden umgewandelt, etwa „Integrationslots*innen“,
   „Erfüllungsgehilf*innen“, „Kalkulant*in“, „Bauüberwacher/in“, „Vortragende*r“,
   „Selbständige:r“ und „Bevollmächtigte*r“.
+- Weitere Doppelnennungen werden zusammengeführt: „Liebe Kolleginnen, liebe Kollegen“,
+  „Kundinnen, Kunden und Partner“, „Kinderärztinnen und -ärzte“, „Lehrerinnen- und
+  Lehrerbildung“, „jede Schülerin und jeder Schüler“ sowie „jede und jeder“.
+- Zusätze wie „(all genders)“, „(gn)“, „(d/w/m)“ und „(m|w|d)“ entfallen wie „(m/w/d)“.
+  Seltene Genderzeichen wie in „Mieter∗innen“ werden erkannt.
 
 ### Geändert
 
@@ -26,6 +31,9 @@ dokumentiert.
 
 ### Behoben
 
+- Doppelnennungen nach einem weiteren „und“ bleiben nicht mehr stehen: „Eltern und
+  Schülerinnen und Schüler“ wird zu „Eltern und Schüler“. Am Satzanfang bleibt der
+  Artikel großgeschrieben: „Jede Schülerin oder jeder Schüler“ wird zu „Jeder Schüler“.
 - Überschreitet eine synchronisierte Kategorie das Größenlimit, übernimmt das Gerät weiter die Änderungen anderer Geräte für alle übrigen Kategorien und überschreibt sie nicht mehr mit dem eigenen Stand. Nur die zu große Kategorie bleibt lokal.
 
 ### Tests

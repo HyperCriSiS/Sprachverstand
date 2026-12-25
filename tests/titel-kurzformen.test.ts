@@ -14,7 +14,7 @@ describe("Titel (N10)", () => {
     ["das Zertifikat »Studentische/-r OP Assistent/-in« der Arbeitsgruppe",
       "das Zertifikat »Studentischer OP Assistent« der Arbeitsgruppe"],
     ["bzw. als Medizinisch-technische*n Assistent*in (m/w/d/x) für Radiologie",
-      "bzw. als Medizinisch-technischen Assistenten (m/w/d/x) für Radiologie"],
+      "bzw. als Medizinisch-technischen Assistenten für Radiologie"],
     ["Medizinisch-technische:n Laborassistent:in (MTA-L)", "Medizinisch-technischen Laborassistenten (MTA-L)"],
     ["Wir suchen engagierte:n Elementarpädagog:in.", "Wir suchen engagierten Elementarpädagogen."],
     ["Das Gutachten des Auditor*in", "Das Gutachten des Auditors"],

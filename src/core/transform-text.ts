@@ -516,6 +516,14 @@ function transformSplitWord(
 // Only words that carry a gender marker and a combining mark are composed
 // (NFC) for the rules; everything else keeps its exact code units, and a
 // composed word the rules left alone gets its original form back.
+//
+// Seltene Zeichen, die wie Stern, Punkt oder Doppelpunkt aussehen
+// (`Mieter∗innen`), gelten nur direkt vor der Endung als Genderzeichen.
+const rareMarkerPattern = /(?<=\p{L}{2})[‧∙⋅⋆∗⁎꞉∶](?=innen(?!\p{L})|in(?!\p{L}))/gu;
+// Steht so ein Wort im Text, zählt das Zeichen auch in `jede∗r` und `dem∗der`.
+const rareMarkers = /[‧∙⋅⋆∗⁎꞉∶]/gu;
+const rareMarkedWord =
+  /(?<![\p{L}\p{M}’'-])[\p{L}\p{M}’'-]{2,}[‧∙⋅⋆∗⁎꞉∶][\p{Ll}\p{M}]{1,6}(?![\p{L}\p{M}])/gu;
 const combiningMarkedWord = /[\p{L}\p{M}’'*:_·•/()-]*\p{M}[\p{L}\p{M}’'*:_·•/()-]*/gu;
 const genderMarkerInWord = /[:*_·•/(]|\p{Ll}In/u;
 
@@ -524,15 +532,24 @@ function transformTextCore(
   rules: readonly Rule[],
   options: TransformOptions
 ): DetailedTransformResult {
-  if (combiningMarkPattern.test(input)) {
+  const rareMarker = input.search(rareMarkerPattern) >= 0;
+  const combining = combiningMarkPattern.test(input);
+  if (rareMarker || combining) {
     const decomposed: {nfc: string; original: string; offset: number}[] = [];
     let composed = "";
     let cursor = 0;
-    for (const match of input.matchAll(combiningMarkedWord)) {
+    const matches = [
+      ...(rareMarker ? input.matchAll(rareMarkedWord) : []),
+      ...(combining ? input.matchAll(combiningMarkedWord) : [])
+    ].sort((left, right) => left.index - right.index || right[0].length - left[0].length);
+    for (const match of matches) {
+      if (match.index < cursor) continue;
       const word = match[0];
       composed += input.slice(cursor, match.index);
       cursor = match.index + word.length;
-      const nfc = genderMarkerInWord.test(word) ? word.normalize("NFC") : word;
+      const nfc = word.search(rareMarkers) >= 0
+        ? word.normalize("NFC").replace(rareMarkers, "*")
+        : genderMarkerInWord.test(word) ? word.normalize("NFC") : word;
       if (nfc !== word) decomposed.push({nfc, original: word, offset: composed.length});
       composed += nfc;
     }
