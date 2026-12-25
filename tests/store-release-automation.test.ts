@@ -120,6 +120,16 @@ describe("Store-Release-Automatisierung", () => {
     expect(storeWorkflow).not.toContain("credentials_json");
   });
 
+  it("lädt beim Test der Chrome-Anmeldung nichts hoch", () => {
+    const steps = storeWorkflow.slice(storeWorkflow.indexOf("\n  chrome:")).split("\n      - name: ");
+    const step = (name: string) => steps.find((entry) => entry.startsWith(name)) ?? "";
+    expect(step("Chrome-Anmeldung testen")).toContain("if: ${{ inputs.mode == 'chrome-status' }}");
+    expect(step("Chrome-Anmeldung testen")).toContain("chrome-web-store-v2.mjs status");
+    const writing = steps.filter((entry) => /v2\.mjs (?:upload|publish)/u.test(entry));
+    expect(writing).toEqual([step("Chrome-Web-Store-Paket hochladen und einreichen")]);
+    expect(writing[0]).toContain("if: ${{ inputs.mode == 'submit' }}");
+  });
+
   it("prüft Release-Artefakte vor AMO- und Chrome-Uploads", () => {
     expect(
       storeWorkflow.match(/sha256sum -c SHA256SUMS\.txt/gu)?.length

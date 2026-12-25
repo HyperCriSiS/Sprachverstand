@@ -17,12 +17,13 @@ on:
           - "chrome"
           - "both"
       mode:
-        description: "Nur prüfen oder wirklich einreichen"
+        description: "Nur prüfen, Chrome-Anmeldung testen oder wirklich einreichen"
         required: true
         default: "validate"
         type: choice
         options:
           - "validate"
+          - "chrome-status"
           - "submit"
       approval:
         description: "Für submit exakt: STORE-SUBMIT:<Tag>:<Ziel>"
@@ -227,7 +228,7 @@ jobs:
             "store/generated/amo-release-notes.json"
 
   chrome:
-    if: ${{ inputs.mode == 'submit' && (inputs.target == 'chrome' || inputs.target == 'both') }}
+    if: ${{ inputs.mode == 'chrome-status' || (inputs.mode == 'submit' && (inputs.target == 'chrome' || inputs.target == 'both')) }}
     needs: prepare
     runs-on: ubuntu-latest
     environment: store-production
@@ -276,7 +277,17 @@ jobs:
           access_token_lifetime: 900s
           access_token_scopes: https://www.googleapis.com/auth/chromewebstore
 
+      # Fragt nur den Status ab; lädt nichts hoch und reicht nichts ein.
+      - name: Chrome-Anmeldung testen
+        if: ${{ inputs.mode == 'chrome-status' }}
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+        run: node scripts/chrome-web-store-v2.mjs status > /dev/null
+
       - name: Chromium-Release-Artefakt laden und prüfen
+        if: ${{ inputs.mode == 'submit' }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -289,6 +300,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
 
       - name: Chrome-Web-Store-Paket hochladen und einreichen
+        if: ${{ inputs.mode == 'submit' }}
         env:
           CWS_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
