@@ -366,9 +366,13 @@ async function pushSynchronizedSettings(normalized: Settings): Promise<void> {
 // bleibt „Optionen“, damit sich für Bestandsnutzer nichts verschiebt. Ohne
 // saveSettings: Dessen Sperre würde einen vorhandenen Sync-Stand übergehen.
 export async function startNewInstallationWithCorrections(): Promise<void> {
-  const { local } = getExtensionApi().storage;
-  if ((await local.get(localSettingsKey))[localSettingsKey] !== undefined) return;
-  await local.set({ [localSettingsKey]: { ...defaultSettings, popupStartView: "corrections" } });
+  try {
+    const { local } = getExtensionApi().storage;
+    if ((await local.get(localSettingsKey))[localSettingsKey] !== undefined) return;
+    await local.set({ [localSettingsKey]: { ...defaultSettings, popupStartView: "corrections" } });
+  } catch {
+    // Ohne Speicher startet das Popup wie bisher mit den Optionen.
+  }
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {

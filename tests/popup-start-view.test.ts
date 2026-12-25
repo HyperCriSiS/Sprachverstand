@@ -24,6 +24,12 @@ describe("Popup-Startansicht", () => {
     expect(await loadSettings()).toEqual({ ...defaultSettings, enabled: false });
   });
 
+  it("verkraftet einen fehlschlagenden Speicher bei der Installation", async () => {
+    const fail = async () => { throw new Error("Speicher gesperrt"); };
+    vi.stubGlobal("browser", { storage: { local: { get: fail, set: fail } } });
+    await expect(startNewInstallationWithCorrections()).resolves.toBeUndefined();
+  });
+
   it("übernimmt auf einem neuen Gerät weiter den Sync-Stand", async () => {
     stubStorage({}, { "sync.selection": ["protected-terms"], "sync.protected-terms": ["Lehrer:innen"] });
     await startNewInstallationWithCorrections();
