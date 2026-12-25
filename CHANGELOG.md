@@ -5,6 +5,41 @@ dokumentiert.
 
 ## Unveröffentlicht
 
+## 0.9.4 (2026-12-25)
+
+### Hinzugefügt
+
+- Weitere Personenbezeichnungen werden umgewandelt, etwa „Integrationslots*innen“,
+  „Erfüllungsgehilf*innen“, „Kalkulant*in“, „Bauüberwacher/in“, „Vortragende*r“,
+  „Selbständige:r“ und „Bevollmächtigte*r“.
+- Weitere Doppelnennungen werden zusammengeführt: „Liebe Kolleginnen, liebe Kollegen“,
+  „Kundinnen, Kunden und Partner“, „Kinderärztinnen und -ärzte“, „Lehrerinnen- und
+  Lehrerbildung“, „jede Schülerin und jeder Schüler“ sowie „jede und jeder“.
+- Zusätze wie „(all genders)“, „(gn)“, „(d/w/m)“ und „(m|w|d)“ entfallen wie „(m/w/d)“.
+  Seltene Genderzeichen wie in „Mieter∗innen“ werden erkannt.
+
+### Geändert
+
+- Im Chrome Web Store und in der Erweiterungsliste von Chrome heißt das Add-on
+  „Sprachverstand - Ohne Gender“. Kurztext und deutsche Beschreibung sind neu.
+- Das Add-on heißt im Firefox-Store jetzt „Sprachverstand - Ohne Gender“,
+  damit es bei der Suche nach „Gender“ leichter gefunden wird.
+- Die Beschreibung im Firefox-Store ist in allen Sprachen neu geschrieben: kürzer,
+  mit Beispielen zur Grammatik und mit nur noch fünf Suchbegriffen am Ende des deutschen Texts.
+- Nach einer Neuinstallation zeigt das Popup zuerst die Änderungen auf der Seite
+  statt der Optionen. Bestehende Installationen behalten ihre Ansicht.
+
+### Behoben
+
+- Doppelnennungen nach einem weiteren „und“ bleiben nicht mehr stehen: „Eltern und
+  Schülerinnen und Schüler“ wird zu „Eltern und Schüler“. Am Satzanfang bleibt der
+  Artikel großgeschrieben: „Jede Schülerin oder jeder Schüler“ wird zu „Jeder Schüler“.
+- Überschreitet eine synchronisierte Kategorie das Größenlimit, übernimmt das Gerät weiter die Änderungen anderer Geräte für alle übrigen Kategorien und überschreibt sie nicht mehr mit dem eigenen Stand. Nur die zu große Kategorie bleibt lokal.
+
+### Tests
+
+- Der Browser-Smoke-Test prüft in Firefox und Chromium die Synchronisierung mit einem zweiten Gerät: Er schreibt in den Sync-Speicher, was ein anderes Gerät geschrieben hätte, und prüft, dass die Erweiterung es übernimmt und nicht überschreibt.
+
 ## 0.9.3 (2026-11-05)
 
 ### Geändert

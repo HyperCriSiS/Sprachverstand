@@ -59,6 +59,9 @@ export interface ExtensionApi {
     openOptionsPage(): Promise<void> | void;
     getURL(path: string): string;
     sendMessage(message: unknown): Promise<unknown>;
+    readonly onInstalled?: {
+      addListener(listener: (details: { readonly reason: string }) => void): void;
+    };
     readonly onMessage: {
       addListener(listener: MessageListener): void;
       removeListener(listener: MessageListener): void;

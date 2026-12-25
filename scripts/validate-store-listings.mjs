@@ -8,10 +8,7 @@ const maximumSummaryLength = 132;
 const minimumDescriptionLength = 500;
 const requiredDescriptionMarkers = [
   "Sprachverstand",
-  "Nutzer:innen",
-  "Mitarbeiter*innen",
-  "JSON",
-  "aria-label"
+  "Nutzer:innen"
 ];
 
 function fail(message) {

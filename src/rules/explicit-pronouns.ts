@@ -130,7 +130,41 @@ function inflectFollowingGenitives(input: string): {text: string; replacements: 
   return {text: text.replaceAll(resolvedGenitiveMark, ""), replacements};
 }
 
+// `jede und jeder`, `jeder oder jedem`: Die männliche Form nennt den Kasus.
+// Vor einem markierten Wort entscheidet die Artikelregel.
+const everyonePairPattern =
+  /(?<![\p{L}\p{M}])(jede|jeder|jeden|jedem)(?:\s+(?:und|oder|bzw\.|beziehungsweise)\s+|\s*\/\s*)(jede|jeder|jeden|jedem)(?![\p{L}\p{M}:*_\/·•’‘‧∙⋅⋆∗⁎꞉∶(-])/giu;
+// `jeder zweite …` ist ein Anteil, `…, die oder der mitmacht` hängt an beiden.
+const everyoneExcludedFollowing =
+  /^(?:\s+(?:zweite|dritte|vierte|fünfte|sechste|siebte|achte|neunte|zehnte)[rnm]?\s|,\s+(?:die|der|den|dem)\s*(?:und|oder|\/))/iu;
+const everyonePairs = new Map([
+  ["jede jeder", "jeder"], ["jede jeden", "jeden"], ["jeder jedem", "jedem"]
+]);
+
+function transformEveryonePairs(input: string): TransformResult {
+  let replacements = 0;
+  const text = input.replace(everyonePairPattern,
+    (match: string, left: string, right: string, offset: number, source: string) => {
+      const words = [left.toLocaleLowerCase(locale), right.toLocaleLowerCase(locale)];
+      const replacement = everyonePairs.get(words.join(" ")) ?? everyonePairs.get(words.reverse().join(" "));
+      const followingText = source.slice(offset + match.length);
+      if (!replacement || everyoneExcludedFollowing.test(followingText) ||
+          followingGenderedTokenPattern.test(followingText) || followsFeminineNoun(followingText)) {
+        return match;
+      }
+      replacements += 1;
+      return applyTokenCase(left, replacement);
+    });
+  return {text, replacements};
+}
+
 function transformExplicitPronouns(input: string): TransformResult {
+  const everyone = /jede/iu.test(input) ? transformEveryonePairs(input) : {text: input, replacements: 0};
+  const pairs = transformMarkedPronouns(everyone.text);
+  return {text: pairs.text, replacements: everyone.replacements + pairs.replacements};
+}
+
+function transformMarkedPronouns(input: string): TransformResult {
   if (!/[:*_\/·•’‘(]/u.test(input)) return {text: input, replacements: 0};
   if (!pronounCandidate.test(input)) return {text: input, replacements: 0};
   let replacementCount = 0;

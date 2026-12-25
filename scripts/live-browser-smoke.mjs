@@ -692,6 +692,27 @@ async function runInExtensionPage(sessionId, body) {
   return response.value;
 }
 
+// Die frische Installation im Test löst das echte Installationsereignis aus.
+async function pruefeStartansicht(sessionId) {
+  await runInExtensionPage(sessionId, `setTimeout(() => location.assign("../popup/popup.html"), 0);`);
+  const deadline = Date.now() + 10_000;
+  let inline = false;
+  while (!inline && Date.now() < deadline) {
+    await sleep(200);
+    try {
+      inline = await runInExtensionPage(sessionId, `
+        return location.pathname === "/popup/popup.html" && document.body.classList.contains("corrections-inline");
+      `);
+    } catch {
+      // Die Seite lädt gerade.
+    }
+  }
+  if (!inline) throw new Error(`Das Popup startet nach der Installation im ${browser}-Browser nicht mit den Änderungen.`);
+  await runInExtensionPage(sessionId, `setTimeout(() => location.assign("../options/options.html"), 0);`);
+  await sleep(1_000);
+  console.log(`Startansicht nach Neuinstallation erfolgreich: ${browser}`);
+}
+
 // Zwei Geräte ohne Konto: Der Browser führt storage.sync auch ohne Anmeldung
 // als eigenen Speicher. Der Test schreibt dort, was ein zweites Gerät
 // geschrieben hätte, und prüft, was dieses Gerät daraus macht.
@@ -700,6 +721,7 @@ async function pruefeSynchronisierung(sessionId, fixtureUrl) {
   const overrideKey = "settings.sync-local-override";
   const fixtureTab = (await webdriverRequest("GET", `${session}/window`)).value;
   const optionsTab = await openOptionsTab(sessionId);
+  await pruefeStartansicht(sessionId);
 
   // Ausgangslage eines Geräts, dessen geschützte Begriffe für die
   // Synchronisierung zu groß sind und das noch die alte Vollsperre trägt.

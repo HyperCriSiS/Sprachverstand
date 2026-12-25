@@ -13,8 +13,9 @@ Die öffentliche Datenschutzerklärung steht in [`PRIVACY.md`](../PRIVACY.md).
 
 ## Gemeinsame Angaben
 
-**Name:** Sprachverstand. Im Firefox-Store in allen Sprachen „Sprachverstand - Ohne Gender“,
-damit das Add-on bei der Suche nach „Gender“ gefunden wird. In der Erweiterung selbst bleibt es bei „Sprachverstand“.
+**Name:** Sprachverstand. Im Firefox-Store und im Chrome Web Store in allen Sprachen „Sprachverstand - Ohne Gender“,
+damit das Add-on bei der Suche nach „Gender“ gefunden wird. In der Oberfläche bleibt es bei „Sprachverstand“;
+Chrome zeigt den Zusatz auch in der Erweiterungsliste.
 
 **Leitsatz:** Gendern von Webseiten entfernen. Lokal in deinem Browser.
 
@@ -69,47 +70,9 @@ Begründung: Sprachverstand sammelt keine Daten für den Entwickler oder einen v
 
 ### Ausführliche Beschreibung
 
-Gendern von Webseiten entfernen. Lokal in deinem Browser. Du bestimmst, wie du liest.
-
-Sprachverstand wandelt Gendersternchen, Gender-Doppelpunkte und Binnen-I in herkömmliche deutsche Personenbezeichnungen um. Auch Gendergap und Unterstrich, Doppelnennungen sowie ausgewählte Partizipformen lassen sich nach einzeln wählbaren Regeln anpassen. Die Erweiterung übersetzt keine Webseiten und verändert keine Serverdaten. Unterstützt werden unter anderem Gendersternchen, Gender-Doppelpunkt, Binnen-I und Gender Gap, Singularformen mit und ohne Artikel, substantivierte Adjektive, Pronomen- und Possessivpaare, Titelabkürzungen und einzeln abschaltbare Geschlechtszusätze in Stellenanzeigen wie (m/w/d).
-
-Beispiele:
-- Nutzer:innen → Nutzer
-- Mitarbeiter*innen → Mitarbeiter
-- NutzerInnen → Nutzer
-- NutzerIn → Nutzer
-- Nutzerinnen und Nutzer → Nutzer
-- Student*innen → Studenten
-- Studierende → Studenten
-- Erwachsene:r → Erwachsener
-
-Wichtige Funktionen:
-- einzeln aktivierbare Regelgruppen
-- Verarbeitung normaler und dynamisch nachgeladener Webseiteninhalte
-- Korrekturzähler für den aktuellen Tab
-- persönliche Ausnahmen für Wörter und vollständige Formulierungen
-- eigene wörtliche Ersetzungen ohne reguläre Ausdrücke
-- Live-Vorschau und Konflikthinweise für eigene Regeln
-- lokaler JSON-Import und -Export des vollständigen Einstellungsstands
-- optionale Browser-Synchronisierung pro Datenkategorie, standardmäßig deaktiviert
-- Ausschluss bestimmter Domains
-- optionaler Schutz von Texten in Anführungszeichen
-- optionale Korrektur erkannter Untertitel-Overlays
-- optionale Verarbeitung von alt, aria-label, aria-description und title
-- Schutz von Eingabefeldern, Editoren, Quellcode, URLs und technischen Daten
-
-Sprachverstand arbeitet bewusst vorsichtig. Unbekannte oder mehrdeutige Formen bleiben unverändert, wenn keine ausreichend sichere Ersetzung möglich ist. Beim Ausschalten werden Änderungen auf offenen Seiten ohne Neuladen rückgängig gemacht.
-
-Datenschutz:
-- Webseitentexte werden ausschließlich lokal im Browser verarbeitet
-- keine Übertragung von Webseitentexten oder aufgerufenen Adressen an den Entwickler
-- keine eigene Cloud und keine externe Sprach-API
-- kein Tracking, keine Telemetrie, keine Werbung und keine Nutzerprofile
-- Einstellungen bleiben standardmäßig lokal
-- optionale Synchronisierung verwendet nur den Synchronisierungsdienst des Browsers und nur ausdrücklich ausgewählte Kategorien
-- Importdateien werden nur nach bewusster Auswahl lokal gelesen; Exportdateien werden lokal erzeugt
-
-Sprachverstand ist für Menschen gedacht, die deutschsprachige Webseiten lesen und bestimmte gegenderte Schreibweisen lokal nach ihren persönlichen Lesegewohnheiten anpassen möchten.
+Der Text steht nur in `store/listings/de.json`. Der Chrome Web Store zeigt reinen
+Text ohne Markdown und wertet Stichwortlisten als Spam; Suchbegriffe stehen
+deshalb in ganzen Sätzen. Der Name kommt aus `manifests/chromium.json`.
 
 ## Chrome Web Store – Datenschutzformular
 

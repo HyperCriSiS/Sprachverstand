@@ -337,7 +337,7 @@ for (const locale of locales) {
     locale: code,
     localeName: locale.name,
     direction: locale.direction,
-    name: "Sprachverstand",
+    name: "Sprachverstand - Ohne Gender",
     summary: summary.trim(),
     description: createChromeDescription(
       listing.description,

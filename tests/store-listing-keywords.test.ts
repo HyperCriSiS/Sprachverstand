@@ -25,11 +25,11 @@ describe("getrennte Firefox- und Chrome-Storetexte", () => {
     }
   });
 
-  it("nutzt den Namenszusatz nur im Firefox-Store und in allen Sprachen gleich", () => {
+  it("nutzt den Namenszusatz in beiden Stores und in allen Sprachen gleich", () => {
     const names = Object.values(readJson("store/generated/amo-metadata.json").name);
     expect(names).toHaveLength(34);
     expect(new Set(names)).toEqual(new Set(["Sprachverstand - Ohne Gender"]));
-    expect(readFileSync("store/generated/chrome-dashboard.csv", "utf8")).not.toContain("Ohne Gender");
+    expect(readFileSync("store/generated/chrome-dashboard.csv", "utf8")).toContain("Sprachverstand - Ohne Gender");
   });
 
   it("hält alle 51 Chrome-Beschreibungen frei vom Firefox-Keywordblock", () => {
@@ -40,11 +40,10 @@ describe("getrennte Firefox- und Chrome-Storetexte", () => {
       expect(listing.description.split("\n\n")[0].length).toBeGreaterThan(20);
       expect(listing.description).not.toContain("Tags:");
       expect(listing.description).toContain("Nutzer:innen");
-      expect(listing.description).toContain("Mitarbeiter*innen");
     }
     const chrome = readJson("store/listings/de.json").description;
-    for (const keyword of ["Gendersternchen", "Gender-Doppelpunkt", "Binnen-I", "Gender Gap"]) {
-      expect(chrome).toContain(keyword);
+    for (const keyword of ["Gendersternchen", "Genderstern ", "Gendersprache", "entgendern", "Binnen-I", "Gendergap"]) {
+      expect(chrome.toLowerCase()).toContain(keyword.toLowerCase());
     }
     expect(readFileSync("store/generated/chrome-dashboard.csv", "utf8")).not.toContain("Tags:");
   });
