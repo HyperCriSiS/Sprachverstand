@@ -44,6 +44,7 @@ Die AMO-spezifischen Beschreibungen sind kompakter als die gemeinsamen Chrome-Te
 
 `amo-metadata.json` enthält:
 
+- den Store-Namen für 34 Locales (überall gleich, siehe `amoName` im Generator),
 - 34 lokalisierte Kurzbeschreibungen,
 - 34 lokalisierte Vollbeschreibungen,
 - `default_locale` `de`,

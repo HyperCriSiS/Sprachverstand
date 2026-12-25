@@ -9,16 +9,26 @@ describe("getrennte Firefox- und Chrome-Storetexte", () => {
     execFileSync(process.execPath, ["scripts/generate-store-metadata.mjs"]);
   });
 
-  it("erhält die deutsche Firefox-Suchwortliste vollständig im AMO-Export", () => {
+  it("exportiert alle Firefox-Beschreibungen vollständig und ohne Suchwortliste", () => {
     const source = readJson("store/amo-listings/de.json");
     const exported = readJson("store/generated/amo-metadata.json");
-    expect(source.keywords).not.toContain("Genderfilter");
-    expect(source.keywords).toContain("Gendersternchen entfernen");
-    expect(source.keywords).toContain("generisches Maskulinum");
-    expect(exported.description.de).toBe(
-      `${source.description}\n\nTags:\n${source.keywords.join(", ")}`
-    );
+    expect(exported.description.de).toBe(source.description);
     expect(exported.summary.de).toBe(source.summary);
+    const descriptions = Object.values(exported.description) as string[];
+    expect(descriptions).toHaveLength(34);
+    for (const description of descriptions) {
+      expect(description).not.toContain("Tags:");
+      // Ohne Backslash liest der Store die Sternchen als Markdown.
+      expect(description).toContain("mit unseren Schüler\\*innen → mit unseren Schülern");
+      expect(description).toContain("https://addons.thunderbird.net/thunderbird/addon/sprachverstand/");
+    }
+  });
+
+  it("nutzt den Namenszusatz nur im Firefox-Store und in allen Sprachen gleich", () => {
+    const names = Object.values(readJson("store/generated/amo-metadata.json").name);
+    expect(names).toHaveLength(34);
+    expect(new Set(names)).toEqual(new Set(["Sprachverstand - Ohne Gender"]));
+    expect(readFileSync("store/generated/chrome-dashboard.csv", "utf8")).not.toContain("Ohne Gender");
   });
 
   it("hält alle 51 Chrome-Beschreibungen frei vom Firefox-Keywordblock", () => {

@@ -108,6 +108,7 @@ async function listingStatus() {
     slug: addon?.slug ?? null,
     default_locale: addon?.default_locale ?? null,
     current_version: addon?.current_version?.version ?? null,
+    name_locales: translatedLocales(addon?.name),
     summary_locales: translatedLocales(addon?.summary),
     description_locales: translatedLocales(addon?.description),
     url: addon?.url ?? null
@@ -119,24 +120,28 @@ async function listingPayload(filename) {
     filename || path.join("store", "generated", "amo-metadata.json")
   );
   const metadata = JSON.parse(await readFile(metadataPath, "utf8"));
+  const nameEntries = Object.entries(metadata?.name ?? {});
   const summaryEntries = Object.entries(metadata?.summary ?? {});
   const descriptionEntries = Object.entries(metadata?.description ?? {});
 
   if (
+    nameEntries.length !== 34 ||
     summaryEntries.length !== 34 ||
     descriptionEntries.length !== 34 ||
+    nameEntries.some(([, value]) => typeof value !== "string" || !value.trim()) ||
     summaryEntries.some(([, value]) => typeof value !== "string" || !value.trim()) ||
     descriptionEntries.some(
       ([, value]) => typeof value !== "string" || !value.trim()
     )
   ) {
     fail(
-      "AMO-Listing-Metadaten müssen exakt 34 nichtleere Summary- und Description-Übersetzungen enthalten."
+      "AMO-Listing-Metadaten müssen exakt 34 nichtleere Name-, Summary- und Description-Übersetzungen enthalten."
     );
   }
 
   return {
     default_locale: metadata.default_locale || "de",
+    name: metadata.name,
     summary: metadata.summary,
     description: metadata.description
   };
@@ -166,6 +171,7 @@ async function updateListing(filename) {
   return {
     addon: addonId,
     default_locale: addon?.default_locale ?? payload.default_locale,
+    name_locales: translatedLocales(addon?.name).length,
     summary_locales: translatedLocales(addon?.summary).length,
     description_locales: translatedLocales(addon?.description).length,
     updated: true
