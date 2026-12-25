@@ -1,6 +1,6 @@
 # Storetexte für Sprachverstand
 
-**Stand: 30. Oktober 2026**
+**Stand: 25. Dezember 2026**
 
 Diese Datei dokumentiert die deutschen Storetexte. Maßgebliche Quellen sind
 `store/listings/de.json` für Chrome und `store/amo-listings/de.json` für Firefox.
@@ -13,13 +13,15 @@ Die öffentliche Datenschutzerklärung steht in [`PRIVACY.md`](../PRIVACY.md).
 
 ## Gemeinsame Angaben
 
-**Name:** Sprachverstand
+**Name:** Sprachverstand. Im Firefox-Store in allen Sprachen „Sprachverstand - Ohne Gender“,
+damit das Add-on bei der Suche nach „Gender“ gefunden wird. In der Erweiterung selbst bleibt es bei „Sprachverstand“.
 
 **Leitsatz:** Gendern von Webseiten entfernen. Lokal in deinem Browser.
 
 **Firefox-Kurzbeschreibung:**
 
-> Gendern von Webseiten entfernen: Gendersternchen, Doppelpunkt und Binnen-I werden lokal umgewandelt. Ohne Tracking.
+> Entfernt Gendern von Webseiten: Gendersternchen, Doppelpunkt, Binnen-I und Doppelnennungen. Auch in Untertiteln von Videos.
+> Grammatisch korrekt und lokal. Ohne Tracking.
 
 Chrome verwendet weiterhin die lokalisierte `extensionDescription` aus
 `static/_locales/*/messages.json`. Produktname und GUI-Texte werden mit dieser
@@ -29,9 +31,8 @@ Die vollständigen Chrome-Beschreibungen liegen bereits für alle 51 konfigurier
 Locales unter `store/listings/` vor. Der neue Einstieg ist in allen 51 Fassungen
 übersetzt; die übrigen bestehenden Übersetzungen bleiben erhalten. Das belegt die
 Repository-Abdeckung, nicht den Stand im öffentlichen Store. Die deutsche
-Chrome-Fassung bettet Suchbegriffe in den Fließtext ein. Die bestehende deutsche
-Firefox-Suchwortliste wird separat als `keywords` gepflegt und vom Generator nur
-an die deutsche AMO-Beschreibung angehängt.
+Chrome-Fassung bettet Suchbegriffe in den Fließtext ein.
+Die Firefox-Beschreibungen kommen ohne Suchwortliste aus.
 
 **Einzelzweck:**
 
@@ -45,45 +46,9 @@ an die deutsche AMO-Beschreibung angehängt.
 
 ### Ausführliche Beschreibung
 
-Gendern von Webseiten entfernen. Lokal in deinem Browser.
-
-Sprachverstand wandelt Gendersternchen, Gender-Doppelpunkte und Binnen-I in herkömmliche deutsche Personenbezeichnungen um. Du bestimmst, wie du liest. Die Verarbeitung läuft lokal auf deinem Gerät, und die Regelgruppen lassen sich einzeln ein- und ausschalten.
-
-So liest sich das mit Sprachverstand:
-• Nutzer:innen → Nutzer
-• Mitarbeiter*innen → Mitarbeiter
-• NutzerInnen → Nutzer
-• jede:r Nutzer:in → jeder Nutzer
-• Nutzerinnen und Nutzer → Nutzer
-• Student*innen → Studenten
-• Studierende → Studenten (über eine eigene Regelgruppe steuerbar)
-
-Dein Browser. Deine Sprache.
-
-• Sofort rückgängig: Beim Ausschalten den ursprünglichen Text ohne Neuladen wiederherstellen.
-• Nach deinen Vorstellungen: Regelgruppen einzeln wählen, Webseiten ausschließen und persönliche Ausnahmen oder eigene wörtliche Ersetzungen anlegen.
-• Vorher ausprobieren: Eigene Regeln vor dem Speichern mit Live-Vorschau und Konflikthinweisen prüfen.
-• Auch dynamische Inhalte: Unterstützte Schreibweisen in nachgeladenen Texten umwandeln.
-• Einstellungen sichern: Den vollständigen Einstellungsstand lokal als JSON exportieren und wieder einlesen.
-
-Optional auch Untertitel und Beschriftungen
-
-Auf Wunsch verarbeitet Sprachverstand erkannte Untertitel, wenn die Webseite sie als Text bereitstellt. Die Untertitelkorrektur ist standardmäßig ausgeschaltet. Fest ins Video eingebrannte Untertitel können nicht verändert werden. Auch zugängliche Beschriftungen wie alt, aria-label, aria-description und title lassen sich optional verarbeiten.
-
-Lokal und datenschutzfreundlich
-
-Webseitentexte werden ausschließlich lokal verarbeitet. Sprachverstand überträgt sie weder an den Entwickler noch an externe Sprachdienste. Keine externe Sprach-API, kein Tracking, keine Telemetrie und keine Werbung.
-
-Deine Einstellungen bleiben standardmäßig auf deinem Gerät. Optional kannst du ausdrücklich ausgewählte Einstellungskategorien über Firefox Sync synchronisieren. Diese Funktion ist standardmäßig deaktiviert; Webseitentexte und Browserverläufe werden dabei nicht übertragen.
-
-Bewusst vorsichtig
-
-Weibliche Bezeichnungen ohne Genderzeichen wie „Professorin“ oder „Politikerinnen“ bleiben erhalten. Eingabefelder, Editoren, Quellcode, URLs und technische Daten sind von der regulären Verarbeitung ausgeschlossen. Ist eine Ersetzung nicht ausreichend sicher, bleibt die betreffende Schreibweise stehen. Fehlende oder falsche Ersetzungen kannst du über die verlinkte GitHub-Hilfeseite melden.
-
-Sprachverstand entfernt Gendern aus deutschsprachigen Webseiten. Unterstützt werden Firefox für Desktop und Firefox für Android.
-
-Tags:
-Barrierefreies Lesen, Gender, kein Gendern, No-Gender, No Gender, Gendern, Gendern ausschalten, Gendern deaktivieren, Gendern entfernen, Gendersprache entfernen, Gendersprache korrigieren, Gendersprache ausschalten, Texte entgendern, Webseiten entgendern, Entgendern, Genderismus, Anti-Gender, Anti-Gender-Addon, Genderstern, Gendersternchen entfernen, Gender-Doppelpunkt entfernen, Binnen-I entfernen, Gendergap, Gender-Gap entfernen, Genderzeichen entfernen, Doppelnennungen vereinfachen, gegenderte Sprache umwandeln, geschlechtergerechte Sprache entfernen, generisches Maskulinum
+Der Text steht nur in `store/amo-listings/de.json`, die Übersetzungen daneben.
+Firefox Add-ons formatiert Beschreibungen mit Markdown: Fett sind nur die
+Überschriften, `*` und `_` in Beispielen brauchen einen Backslash.
 
 ### Firefox-Datenerfassung
 

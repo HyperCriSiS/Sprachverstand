@@ -12,6 +12,10 @@ const root = process.cwd();
 const checkOnly = process.argv.includes("--check");
 const outputDirectory = path.join(root, "store", "generated");
 
+// Der Zusatz macht das Add-on in der Firefox-Suche auffindbar. Er bleibt in allen
+// Sprachen deutsch, weil nur deutsche Webseiten verarbeitet werden.
+const amoName = "Sprachverstand - Ohne Gender";
+
 // Release-Notes bleiben bewusst bei der bestehenden 29er-Matrix.
 // Für das AMO-Listing können regionale Varianten dieselben geprüften Texte nutzen.
 const amoListingLocalePairs = [
@@ -171,26 +175,17 @@ for (const sourceLocale of amoSourceLocales) {
     fail(`${sourceLocale}: AMO-Vollbeschreibung fehlt.`);
   }
   if (listing.description.includes("Tags:")) {
-    fail(`${sourceLocale}: AMO-Suchbegriffe separat in keywords pflegen.`);
+    fail(`${sourceLocale}: Suchwortlisten sind in der AMO-Beschreibung nicht erlaubt.`);
   }
-
-  // Die bestehende deutsche Firefox-Suchwortliste bleibt ausschließlich im
-  // AMO-Export. Chrome verwendet seine separat lokalisierten Fließtexte.
-  const keywords = listing.keywords ?? [];
-  if (!Array.isArray(keywords) || keywords.some(
-    (keyword) => typeof keyword !== "string" || !keyword.trim() || /[\r\n]/u.test(keyword)
-  )) {
-    fail(`${sourceLocale}: keywords muss eine Liste nichtleerer Suchbegriffe sein.`);
-  }
-  const keywordBlock = keywords.length ? `\n\nTags:\n${keywords.join(", ")}` : "";
 
   amoSources.set(sourceLocale, {
     summary: listing.summary.trim(),
-    description: listing.description.trim() + keywordBlock
+    description: listing.description.trim()
   });
 }
 
 const amoTargets = new Set();
+const amoNames = {};
 const amoSummary = {};
 const amoDescription = {};
 const amoRows = [];
@@ -205,11 +200,12 @@ for (const [sourceLocale, amoLocale] of amoListingLocalePairs) {
     fail(`AMO-Quelltext fehlt: ${sourceLocale}`);
   }
 
+  amoNames[amoLocale] = amoName;
   amoSummary[amoLocale] = source.summary;
   amoDescription[amoLocale] = source.description;
   amoRows.push({
     locale: amoLocale,
-    name: "Sprachverstand",
+    name: amoName,
     summary: source.summary,
     description: source.description
   });
@@ -217,6 +213,7 @@ for (const [sourceLocale, amoLocale] of amoListingLocalePairs) {
 
 const amoMetadata = {
   default_locale: "de",
+  name: amoNames,
   summary: amoSummary,
   description: amoDescription,
   categories: ["language-support"],
