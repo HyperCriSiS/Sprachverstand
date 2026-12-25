@@ -152,6 +152,7 @@ Unter **Actions → Store Publish → Run workflow**:
 2. stabilen Tag eintragen, z. B. `v0.7.2`.
 3. `target`: `amo`, `chrome` oder `both`.
 4. zuerst `mode=validate` ausführen. Dabei werden Release-Notes und Release-Artefakte geprüft, ohne Store-Zugangsdaten zu verwenden.
+   Mit `mode=chrome-status` lässt sich zusätzlich die Google-Anmeldung testen. Der Lauf fragt nur den Status im Chrome Web Store ab und lädt nichts hoch.
 5. danach `mode=submit` auswählen und im Feld `approval` exakt `STORE-SUBMIT:<Tag>:<Ziel>` eintragen, zum Beispiel `STORE-SUBMIT:v0.7.2:both`. Erst danach können die Store-Jobs `store-production` referenzieren und nach dessen Schutzregeln Zugriff auf AMO-Secrets beziehungsweise Google OIDC erhalten.
 
 Die Store-Einreichung bleibt absichtlich ein separater, geschützter Schritt nach dem GitHub-Release. Dadurch führt ein normaler Tag oder GitHub-Release niemals unbeaufsichtigt zu einer externen Store-Einreichung. Auch künftig darf dieser Submit-Schritt nicht automatisch aus einem Release heraus ausgelöst werden: Jede Einreichung benötigt eine neue explizite Freigabe für den konkreten Tag und das konkrete Store-Ziel.
