@@ -32,7 +32,8 @@ Locales unter `store/listings/` vor. Der neue Einstieg ist in allen 51 Fassungen
 übersetzt; die übrigen bestehenden Übersetzungen bleiben erhalten. Das belegt die
 Repository-Abdeckung, nicht den Stand im öffentlichen Store. Die deutsche
 Chrome-Fassung bettet Suchbegriffe in den Fließtext ein.
-Die Firefox-Beschreibungen kommen ohne Suchwortliste aus.
+Die deutsche Firefox-Beschreibung endet mit einer Tag-Zeile aus fünf Begriffen,
+weil die Store-Suche nur Wörter findet, die im Text stehen. Die übrigen Sprachen haben keine.
 
 **Einzelzweck:**
 

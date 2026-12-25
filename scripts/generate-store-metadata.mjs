@@ -174,8 +174,8 @@ for (const sourceLocale of amoSourceLocales) {
   if (typeof listing.description !== "string" || !listing.description.trim()) {
     fail(`${sourceLocale}: AMO-Vollbeschreibung fehlt.`);
   }
-  if (listing.description.includes("Tags:")) {
-    fail(`${sourceLocale}: Suchwortlisten sind in der AMO-Beschreibung nicht erlaubt.`);
+  if (sourceLocale !== "de" && listing.description.includes("Tags:")) {
+    fail(`${sourceLocale}: Die Tag-Zeile steht nur in der deutschen AMO-Beschreibung.`);
   }
 
   amoSources.set(sourceLocale, {
