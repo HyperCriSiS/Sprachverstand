@@ -9,15 +9,16 @@ describe("getrennte Firefox- und Chrome-Storetexte", () => {
     execFileSync(process.execPath, ["scripts/generate-store-metadata.mjs"]);
   });
 
-  it("exportiert alle Firefox-Beschreibungen vollständig und ohne Suchwortliste", () => {
+  it("exportiert alle Firefox-Beschreibungen vollständig, nur Deutsch mit kurzer Tag-Zeile", () => {
     const source = readJson("store/amo-listings/de.json");
     const exported = readJson("store/generated/amo-metadata.json");
     expect(exported.description.de).toBe(source.description);
     expect(exported.summary.de).toBe(source.summary);
     const descriptions = Object.values(exported.description) as string[];
     expect(descriptions).toHaveLength(34);
+    expect(descriptions.filter((description) => description.includes("Tags:"))).toEqual([source.description]);
+    expect(source.description.split("Tags: ")[1].split(", ")).toHaveLength(5);
     for (const description of descriptions) {
-      expect(description).not.toContain("Tags:");
       // Ohne Backslash liest der Store die Sternchen als Markdown.
       expect(description).toContain("mit unseren Schüler\\*innen → mit unseren Schülern");
       expect(description).toContain("https://addons.thunderbird.net/thunderbird/addon/sprachverstand/");
