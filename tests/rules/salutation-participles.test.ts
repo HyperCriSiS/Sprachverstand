@@ -27,7 +27,7 @@ describe("salutationParticiplesRule", () => {
     ["Arbeitgebende", "Arbeitgeber"],
     ["Fördergebende", "Förderer"],
     ["Theatermachende", "Theatermacher"],
-    ["mitarbeitende Personen", "mitarbeiter"],
+    ["mitarbeitende Personen", "Mitarbeiter"],
     ["Mitarbeitende Personen", "Mitarbeiter"]
   ])("normalisiert die ausgewählte Personenbezeichnung %s", (input, expected) => {
     expect(salutationParticiplesRule.apply(input)).toEqual({

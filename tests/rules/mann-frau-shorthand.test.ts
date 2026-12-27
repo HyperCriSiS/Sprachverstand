@@ -14,7 +14,10 @@ describe("explizite Mann-Frau-Kurzformen", () => {
     ["Werkfeuerwehrmann/-frau", "Werkfeuerwehrmann"],
     ["BANKKAUFMANN/-FRAU", "BANKKAUFMANN"],
     ["Kaufmann/frau", "Kaufmann"],
-    ["KAUFMANN/FRAU", "KAUFMANN"]
+    ["KAUFMANN/FRAU", "KAUFMANN"],
+    ["Kaufmann/Kauffrau", "Kaufmann"],
+    ["Automobilkaufmann/frau", "Automobilkaufmann"],
+    ["Automobil-Kaufmann/frau", "Automobil-Kaufmann"]
   ])("normalisiert die amtliche Kurzform %s", (input, expected) => {
     expect(singularDoubleFormsRule.apply(input)).toEqual({
       text: expected,
@@ -25,9 +28,6 @@ describe("explizite Mann-Frau-Kurzformen", () => {
   it.each([
     "Zimmermann/Zimmerfrau",
     "Mann/Frau",
-    "Kaufmann/Kauffrau",
-    "Automobilkaufmann/frau",
-    "Automobil-Kaufmann/frau",
     "Kaufmann/frau-Team",
     "mannigfaltig/-frau"
   ])("lässt nicht explizit unterstützte Vollformen unverändert: %s", (input) => {

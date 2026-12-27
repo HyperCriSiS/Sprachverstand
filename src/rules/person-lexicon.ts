@@ -902,9 +902,11 @@ function mapHyphenHead(
   map: (head: string) => string | undefined
 ): string | undefined {
   const index = base.lastIndexOf("-");
-  if (index <= 0) return undefined;
+  if (index < 0) return undefined;
   const head = base.slice(index + 1);
-  if (head.length < 3 || !capitalizedHeadPattern.test(head)) return undefined;
+  // `4.-Klässler:innen`, `Finanzminister und -senator*innen`: Der Strich am
+  // Anfang ergänzt ein Wort davor, dahinter steht der ganze Personenname.
+  if (head.length < 3 || (index > 0 && !capitalizedHeadPattern.test(head))) return undefined;
   const mapped = map(head);
   return mapped === undefined ? undefined : base.slice(0, index + 1) + mapped;
 }

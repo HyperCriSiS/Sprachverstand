@@ -13,7 +13,7 @@ interface DeterminerForm {
 
 const locale = "de-DE";
 const separators = [":", "*", "_", "/", "·", "•", ".", "’", "‘"] as const;
-const adjectiveBases = [
+export const adjectiveBases = [
   "abhängige",
   "abgeordnete",
   "alleinerziehende",
@@ -30,6 +30,8 @@ const adjectiveBases = [
   "auszubildende",
   "befragte",
   "beauftragte",
+  "beitragende",
+  "beschenkte",
   "bedienstete",
   "behinderte",
   "bekannte",
@@ -40,6 +42,8 @@ const adjectiveBases = [
   "bevollmächtigte",
   "delegierte",
   "deutsche",
+  "dienstleistende",
+  "einreichende",
   "einzelne",
   "ehrenamtliche",
   "erkrankte",
@@ -67,6 +71,8 @@ const adjectiveBases = [
   "reisende",
   "sachverständige",
   "schutzsuchende",
+  "sorgeberechtigte",
+  "suchende",
   "selbstständige",
   "selbständige",
   "stimmberechtigte",
@@ -105,7 +111,14 @@ const participleNouns = new Map<string, {readonly masculine: string; readonly we
   ["arbeitgebende", {masculine: "arbeitgeber", weak: false}],
   ["dozierende", {masculine: "dozent", weak: true}],
   ["fördergebende", {masculine: "förderer", weak: false}],
-  ["theatermachende", {masculine: "theatermacher", weak: false}]
+  ["theatermachende", {masculine: "theatermacher", weak: false}],
+  ["radfahrende", {masculine: "radfahrer", weak: false}],
+  ["autofahrende", {masculine: "autofahrer", weak: false}],
+  ["motorradfahrende", {masculine: "motorradfahrer", weak: false}],
+  ["rollstuhlfahrende", {masculine: "rollstuhlfahrer", weak: false}],
+  ["ersthelfende", {masculine: "ersthelfer", weak: false}],
+  ["rentenbeziehende", {masculine: "rentenbezieher", weak: false}],
+  ["absolvierende", {masculine: "absolvent", weak: true}]
 ]);
 const adjectiveBaseSet = new Set<string>(adjectiveBases);
 const adjectiveAlternation = [...adjectiveBases, ...participleNouns.keys()]
@@ -479,6 +492,60 @@ function transformMarkedPlurals(input: string): TransformResult {
   return { text, replacements };
 }
 
+// `Angestellte(r)`, `Medizinische(r) Fachangestellte(r)`, `eine(n)
+// Beauftragte(n)`: dieselben Formen mit Klammer. Ohne Begleiter ist nur `(r)`
+// eindeutig, `Angestellte(n)` kann die Mehrzahl sein.
+const bracketedPattern = lazyPattern(
+  String.raw`(?<![\p{L}\p{M}])(?:(ein|kein|[mds]ein|ihr|unser)\(e\)\s+|((?:[mdsk]?ein|jed|dies|ihr|unser)e)\(([rn])\)\s+)?((?:[\p{L}\p{M}-]+e\([rn]\)\s+){0,2})${compoundPrefix}(${adjectiveAlternation})\(([rn])\)(?![\p{L}\p{M}])`,
+  "giu"
+);
+const bracketedAdjective = /^\p{Ll}|(?:isch|lich|ig|end|t|al|iv)e\(/u;
+const feminineHead = /^\s+(?:Schwester|Frau|Person|\p{L}*kraft|\p{L}+in)(?![\p{L}\p{M}])/u;
+
+// `der/die Vorsitzende(r)`, `des/der Beauftragte(n)`
+const articleBracketPattern = lazyPattern(
+  String.raw`(?<![\p{L}\p{M}/])(der\s?/\s?die|die\s?/\s?der|de[snm]\s?/\s?(?:der|die)|(?:der|die)\s?/\s?de[snm])(\s+)${compoundPrefix}(${adjectiveAlternation})\(([rn])\)(?![\p{L}\p{M}])`,
+  "giu"
+);
+// `die zuständige Beauftragte(r)`, `Zwei Verletzte(r)`: Die Endung ist offen.
+const openBefore =
+  /(?:(?<![\p{L}\p{M}-])\p{Ll}[\p{L}\p{M}-]*e|\d|(?<!\p{L})(?:[Aa]lle|[Zz]wei|[Dd]rei|[Vv]ier|[Ff]ünf|[Ss]echs|[Mm]ehrere|[Vv]iele))\s+$/u;
+
+function transformBracketed(input: string): TransformResult {
+  let replacements = 0;
+  const text = input.replace(articleBracketPattern(), (match: string, pair: string, space: string,
+    prefix: string, base: string, ending: string) => {
+    const article = /de[snm]/iu.exec(pair)?.[0].toLocaleLowerCase(locale) ?? "der";
+    if ((article === "der") !== (ending === "r") || !isNounPrefix(prefix || base)) return match;
+    const normalized = base.toLocaleLowerCase(locale);
+    const participle = participleForm(normalized, article === "der" ? "nominative"
+      : article === "des" ? "genitive" : "oblique");
+    replacements += 1;
+    return applyTokenCase(pair.slice(0, 3), article) + space +
+      withPrefix(prefix, base, participle ?? normalized + (ending === "n" ? "n" : ""));
+  }).replace(bracketedPattern(), (match: string, short: string | undefined,
+    determiner: string | undefined, determinerEnding: string | undefined, attributes: string,
+    prefix: string, base: string, ending: string, offset: number, source: string) => {
+    const noun = prefix || base;
+    if (!isNounPrefix(noun) || feminineHead.test(source.slice(offset + match.length, offset + match.length + 40))) return match;
+    if (!short && !determiner && (ending !== "r" || openBefore.test(source.slice(Math.max(0, offset - 40), offset)) || hasMarkedDeterminer(source, offset) ||
+        hasBlockingDeterminer(source, offset))) return match;
+    if (determiner && determinerEnding === "n" && ending !== "n") return match;
+    // `Vorname(n) Erziehungsberechtigte(r)`: davor steht kein Beiwort.
+    if (!attributes.split(/\s+/u).every(word => word === "" ||
+        word.endsWith(`(${ending})`) && bracketedAdjective.test(word))) return match;
+    const weakNominative = determinerEnding === "r";
+    if (weakNominative && !/^(?:jed|dies)e$/iu.test(determiner!)) return match;
+    const adjectives = attributes.replace(/\(([rn])\)/gu, weakNominative ? "" : ending);
+    const normalized = base.toLocaleLowerCase(locale);
+    const participle = participleForm(normalized, ending === "n" ? "oblique" : "nominative");
+    replacements += 1;
+    return (short ? `${short} ` : determiner ? `${determiner}${determinerEnding} ` : "") + adjectives +
+      withPrefix(prefix, base, participle ?? normalized + (weakNominative ? "" : ending));
+  });
+  return {text, replacements};
+}
+
 export const substantivizedAdjectivesRule: Rule = {
   id: "adjective.substantivized-markers",
   risk: "safe",
@@ -489,6 +556,13 @@ export const substantivizedAdjectivesRule: Rule = {
     if (input.includes("eamter") && beamterPattern.test(input)) {
       beamterPattern.lastIndex = 0;
       return substantivizedAdjectivesRule.apply(input.replace(beamterPattern, "$1e$2r"));
+    }
+    if (/e\([rn]\)/iu.test(input)) {
+      const bracketed = transformBracketed(input);
+      if (bracketed.replacements > 0) {
+        const rest = substantivizedAdjectivesRule.apply(bracketed.text);
+        return {text: rest.text, replacements: rest.replacements + bracketed.replacements};
+      }
     }
     // All patterns require a marked adjective ending, never plain prose.
     const singular = /(?:[:*_·•.’‘]|\/-?)[rnms]/iu.test(input);

@@ -13,6 +13,21 @@ const replacements = new Map<string, string>([
   ["sinti*zze", "sinti"],
   ["sinti:zze", "sinti"],
   ["sinti_zze", "sinti"],
+  ["sinti*ze", "sinti"],
+  ["sinti:ze", "sinti"],
+  ["sinti_ze", "sinti"],
+  ["sinti/ze", "sinti"],
+  ["sinte*zze", "sinti"],
+  ["sinte:zze", "sinti"],
+  ...["*", ":", "_", "/"].flatMap((sign): [string, string][] => [
+    [`roma${sign}nja`, "roma"], [`sint${sign}izze`, "sinti"], [`sint${sign}ezze`, "sinti"], [`sint${sign}ize`, "sinti"]
+  ]),
+  ["aktivistis", "aktivisten"],
+  ["alumni*ae", "alumni"],
+  ["alumni:ae", "alumni"],
+  ["alumni_ae", "alumni"],
+  ["alumni/ae", "alumni"],
+  ["alumni/-ae", "alumni"],
   ["kolleg:en:innen", "kollegen"],
   ["bürgermeisters/in", "bürgermeisters"],
   ["athleten*innen", "athleten"],
@@ -42,6 +57,10 @@ const pattern = new RegExp(
   "giu"
 );
 
+// Je Schlüssel oben ein kurzes Stück, das in gewöhnlichem Text selten ist.
+const hint =
+  /nja|zze|t[*:_\/]iz|ktivisti|ti.ze|alumni.-?ae|ys(?!\p{L})|en:innen|ters\/in|leten\*in|nieure\/in|(?:steher|tiner|sportler|spieler)\(in|(?:sanitäter|assistent)\/-in/iu;
+
 function applyTokenCase(source: string, replacement: string): string {
   const inner = preserveInnerCase(source, replacement);
   if (inner !== undefined) return inner;
@@ -67,7 +86,7 @@ export const specialGenderFormsRule: Rule = {
   risk: "safe",
 
   apply(input) {
-    if (!/in(?![a-z])|inn|nja|zze|ys/iu.test(input)) return {text: input, replacements: 0};
+    if (!hint.test(input)) return {text: input, replacements: 0};
     let replacementCount = 0;
     const text = input.replace(pattern, (match: string) => {
       const replacement = replacements.get(match.toLocaleLowerCase(locale));

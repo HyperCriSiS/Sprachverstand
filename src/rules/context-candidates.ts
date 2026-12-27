@@ -2,7 +2,9 @@
 export const participleSource = [
   "Mitarbeitende", "Teilnehmende", "Nutzende", "Studierende", "Forschende",
   "Lehrende", "Lesende", "Zuhörende", "Arbeitnehmende", "Arbeitgebende",
-  "Dozierende", "Fördergebende", "Theatermachende"
+  "Dozierende", "Fördergebende", "Theatermachende", "Radfahrende", "Autofahrende", "Motorradfahrende",
+  "Rollstuhlfahrende", "Ersthelfende", "Rentenbeziehende", "Absolvierende",
+  "Bachelorstudierende", "Masterstudierende"
 ].join("|");
 export const markedPluralWordSource = String.raw`[\p{L}\p{M}’'-]+(?:(?:[/∕⁄／]-?|[:*_·•.’‘'])innen|\(-?innen\)|[/∕⁄／]inne[/∕⁄／]n)`;
 export const markedLeadingCandidate = new RegExp(String.raw`^\s*(?:${markedPluralWordSource}|[\p{L}\p{M}’'-]*\p{Ll}Innen(?![\p{L}\p{M}]))`, "iu");

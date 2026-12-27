@@ -57,9 +57,9 @@ describe("Automatische Flexionsgegenprüfung", () => {
       {
         pairs: [
           {
-            base: "neuanalyst",
-            masculine: "neuanalyst",
-            feminine: "neuanalystin",
+            base: "neupilgrim",
+            masculine: "neupilgrim",
+            feminine: "neupilgrimin",
             confidence: "strong"
           },
           {
@@ -84,23 +84,23 @@ describe("Automatische Flexionsgegenprüfung", () => {
       },
       [
         masculineNoun(
-          "Neuanalyst",
-          "Neuanalysten",
-          "Neuanalysten",
-          "Neuanalysten",
-          "Neuanalysten"
+          "Neupilgrim",
+          "Neupilgrimen",
+          "Neupilgrimen",
+          "Neupilgrimen",
+          "Neupilgrimen"
         )
       ]
     );
 
     expect(result.entries).toEqual([
       {
-        base: "neuanalyst",
-        plural: "neuanalysten",
-        singular: "neuanalyst",
-        feminineSingular: "neuanalystin",
-        obliqueSingular: "neuanalysten",
-        genitiveSingular: "neuanalysten"
+        base: "neupilgrim",
+        plural: "neupilgrimen",
+        singular: "neupilgrim",
+        feminineSingular: "neupilgrimin",
+        obliqueSingular: "neupilgrimen",
+        genitiveSingular: "neupilgrimen"
       }
     ]);
     expect(result.stats).toMatchObject({

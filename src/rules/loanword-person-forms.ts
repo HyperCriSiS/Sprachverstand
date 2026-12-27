@@ -25,6 +25,12 @@ export const loanwordPersonFormsRule: Rule = {
 // Stamm → [Plural, schwach]: -er/-ler endungslos, -or/-eur/-är mit -en/-e,
 // schwache -ist/-ant/-ent/-at/-graf mit -en.
 const regular: ReadonlyMap<string, readonly [plural: string, weak: boolean]> = new Map([
+  ["director", ["directors", false]],
+  ["consultant", ["consultants", false]],
+  ["architect", ["architects", false]],
+  ["tourguide", ["tourguides", false]],
+  ["counselor", ["counselors", false]],
+  ["specialist", ["specialists", false]],
   ["accelerator", ["accelerators", false]],
   ["admin", ["admins", false]],
   ["birder", ["birder", false]],
@@ -120,7 +126,11 @@ const regular: ReadonlyMap<string, readonly [plural: string, weak: boolean]> = n
   ["wiii-grwm-creator", ["wiii-grwm-creators", false]],
   ["windsurfer", ["windsurfer", false]],
   ["woolcrafter", ["woolcrafter", false]],
-  ["worker", ["worker", false]]
+  ["worker", ["worker", false]],
+  ["bartender", ["bartender", false]],
+  ["businesscontroller", ["businesscontroller", false]],
+  ["selfpublisher", ["selfpublisher", false]],
+  ["solopreneur", ["solopreneure", false]]
 ]);
 
 // Schwache Nomen auf -e, deren Stamm vor dem Marker das -e verliert

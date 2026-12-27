@@ -20,7 +20,7 @@ describe("Gegenprüfung 29.10.: Listen-Scanner und Restvarianten", () => {
     ["Konflikte mit Lehrern, Mitschüler*innen auch außerhalb der Schule.", "Konflikte mit Lehrern, Mitschülern auch außerhalb der Schule."],
     // Genitivreihen behalten ihren Rang (N49)
     ["Mit Unterstützung der beteiligten Schulen, Studierenden und Schüler:innen.",
-      "Mit Unterstützung der beteiligten Schulen, Studierenden und Schüler."],
+      "Mit Unterstützung der beteiligten Schulen, Studenten und Schüler."],
     ["auch in den politischen Inhalten der verschiedenen Arenen und Akteur*innen der Demokratie.",
       "auch in den politischen Inhalten der verschiedenen Arenen und Akteure der Demokratie."],
     ["von Arbeitsmigranten in der Zeit der Industrialisierung, Zwangsarbeiter*innen während der NS-Zeit,",

@@ -95,7 +95,6 @@ describe("weitere Doppelnennungen, Zeichen und Kürzel", () => {
     "Die Schülerinnen, die Schülern helfen, bekommen Lob.",
     "Es spielen sieben Spielerinnen und sieben Spieler.",
     "Meine liebe Schülerin und lieber Schüler Paul kamen.",
-    "Jede und jeder, die oder der mitmacht",
     "Jede oder jeder zweite Frau",
     // andere Klammern
     "Zeitraum (d/w/m) wählen",

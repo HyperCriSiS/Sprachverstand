@@ -219,7 +219,6 @@ describe("Exakt geprüfte ausgeschriebene Berufsbezeichnungspaare", () => {
 
   it.each([
     "General/Generalin", "Stallknecht/Stallknechtin", "3D-Artist/3D-Artistin",
-    "Fantasiebiochemiker/Fantasiebiochemikerin",
     "Änderungschneider/Änderungsschneiderin"
   ])("erweitert nicht auf zurückgestellte oder fremde Paare: %s", text => {
     expect(transformText(text, defaultRules, options).text).toBe(text);

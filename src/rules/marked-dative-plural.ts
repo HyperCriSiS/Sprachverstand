@@ -17,14 +17,14 @@ const binnenIPluralPattern = /\p{Ll}Innen/u;
 // Die gewohnte allgemeine Pluralregel bleibt für alle anderen Kontexte zuständig.
 // An embedded participle attribute after the trigger (`den von den neuen
 // Schulen entsandten`, `den von der Schule entsandten`).
-const embeddedAttributeGap = String.raw`(?:(?:von|aus|mit|bei|zu|nach)\s+(?:den|dem|der|unseren|ihren|seinen|meinen|deinen|euren|diesen|unserer|ihrer|seiner|dieser)\s+(?:\p{Ll}[\p{L}\p{M}]*e[nr]?\s+)?\p{Lu}[\p{L}\p{M}-]*\s+\p{Ll}[\p{L}\p{M}]*(?:ten|enen|nden)\s+)?`;
+const embeddedAttributeGap = String.raw`(?:(?:von|aus|mit|bei|zu|nach|in)\s+(?:den|dem|der|einem|einer|diesem|unserem|unseren|ihren|seinen|meinen|deinen|euren|diesen|unserer|ihrer|seiner|dieser)\s+(?:\p{Ll}[\p{L}\p{M}]*e[nr]?\s+)?\p{Lu}[\p{L}\p{M}-]*\s+\p{Ll}[\p{L}\p{M}]*(?:ten|enen|nden)\s+)?`;
 // Counts and quantities between trigger and noun (`mit rund zehn`, `mit bis zu
 // maximal 30`, `mit vielen Tausend`).
 const quantityGap = String.raw`(?:(?:teilweise|insgesamt|rund|etwa|circa|ca\.|knapp|fast|mindestens|maximal|höchstens|über|gut|nahezu|annähernd|beinahe|genau|exakt|sehr|ganz|so|recht|ziemlich|vielen|einigen|mehreren|wenigen|bis\s+zu|mehr\s+als|weniger\s+als|${numberWordSource}|Hundert|Tausend|Dutzend|(?!(?:1[89]|20)\d\d\s|\d{1,2}\.\d{1,2}\.)\d[\d.]*)\s+){0,4}`;
 // Adverbs before a count (`bis zu maximal drei`, `mit rund zehn`).
 const quantityAdverbs = "maximal|höchstens|mindestens|rund|etwa|circa|ca\\.|knapp|fast|gut|insgesamt|über|annähernd|nahezu|beinahe|genau|exakt";
 const dativePhrasePattern = new RegExp(
-  String.raw`(?<![\p{L}\p{M}])((?:mit|bei|von|(?<!bis\s)zu|zu(?!\s+(?:(?:${quantityAdverbs}|sehr|ganz|so|recht|ziemlich)\s+){0,2}(?:\d|${numberWordSource}|Hundert|Tausend|Dutzend|vielen|einigen|mehreren|wenigen)(?![\p{L}\p{M}]))|aus|nach|seit|neben|zwischen|den|unseren|ihren|euren|meinen|deinen|seinen|keinen|diesen|jenen|allen|(?<!(?:die|diese|jene|unsere|ihre|eure|meine|deine|seine|keine|alle|der|bis\s+zu|bis\s+zu\s+(?:sehr|ganz|so|recht|ziemlich))\s)(?:vielen|einigen|wenigen|mehreren|beiden)|(?<!Jugend\s)(?:danken|dankt|gratulieren|gratuliert|helfen|hilft|vertrauen|vertraut|begegnen|begegnet|zuhören|folgen|folgt|erzählen|erzählt))\s+${embeddedAttributeGap}${quantityGap}(?:(?!(?:neben|nehmen|zwischen)\s)(?:[\p{L}\p{M}-]+en)\s+){0,3})([\p{L}\p{M}’'-]+)((?:(?:[/∕⁄／]-?|[:*_·•.’‘'])innen|\(-?innen\)|[/∕⁄／]inne[/∕⁄／]n))(?![\p{L}\p{M}-])(?:([ \t]+und[ \t]+)([\p{L}\p{M}’'-]+)((?:(?:[/∕⁄／]-?|[:*_·•.’‘'])innen|\(-?innen\)|[/∕⁄／]inne[/∕⁄／]n))(?![\p{L}\p{M}-]))?`, "giu");
+  String.raw`(?<![\p{L}\p{M}])((?:mit|bei|von|(?<!bis\s)zu|zu(?!\s+(?:(?:${quantityAdverbs}|sehr|ganz|so|recht|ziemlich)\s+){0,2}(?:\d|${numberWordSource}|Hundert|Tausend|Dutzend|vielen|einigen|mehreren|wenigen)(?![\p{L}\p{M}]))|aus|nach|seit|neben|zwischen|den|unseren|ihren|euren|meinen|deinen|seinen|keinen|diesen|jenen|allen|(?<=(?:Pool|Mangel|Vielzahl|Fülle|Überschuss|Bedarf|Zahl|Anzahl|Anteil|Menge|(?:fehlt|mangelt)\ses|es\s(?:fehlt|mangelt))\s)an|(?<!(?:die|diese|jene|unsere|ihre|eure|meine|deine|seine|keine|alle|der|bis\s+zu|bis\s+zu\s+(?:sehr|ganz|so|recht|ziemlich))\s)(?:vielen|einigen|wenigen|mehreren|beiden)|(?<!Jugend\s)(?:danken|dankt|gratulieren|gratuliert|helfen|hilft|vertrauen|vertraut|begegnen|begegnet|zuhören|folgen|folgt|erzählen|erzählt))\s+${embeddedAttributeGap}${quantityGap}(?:(?!(?:neben|nehmen|zwischen)\s)(?:[\p{L}\p{M}-]+en)\s+){0,3})((?:\d+\.-)?[\p{L}\p{M}’'-]+)((?:(?:[/∕⁄／]-?|[:*_·•.’‘'])innen|\(-?innen\)|[/∕⁄／]inne[/∕⁄／]n))(?![\p{L}\p{M}-])(?:([ \t]+und[ \t]+)([\p{L}\p{M}’'-]+)((?:(?:[/∕⁄／]-?|[:*_·•.’‘'])innen|\(-?innen\)|[/∕⁄／]inne[/∕⁄／]n))(?![\p{L}\p{M}-]))?`, "giu");
 
 // Words between trigger and noun must form one noun phrase: lowercase
 // determiners and adjectives on -en. A capitalized noun (`Seit Wochen`),
@@ -82,6 +82,7 @@ const quantityNouns = new Set([
 ]);
 
 const triggerPrepositions = new Set(["mit", "bei", "von", "zu", "aus", "nach", "seit", "neben", "zwischen"]);
+const embeddedPrepositions = new Set([...triggerPrepositions, "in"]);
 const nameAdjectives = new Set(["neuen", "grünen", "freien", "vereinten", "deutschen",
   "europäischen", "roten", "weißen", "schwarzen"]);
 
@@ -89,7 +90,7 @@ const nameAdjectives = new Set(["neuen", "grünen", "freien", "vereinten", "deut
 // dative; after `ohne die von den …` it is not.
 const outerDativeBefore = /(?:^|\s)(?:den|allen|unseren|ihren|euren|meinen|deinen|seinen|keinen|diesen|jenen)\s+$/iu;
 const participlePattern = /^\p{Ll}[\p{L}\p{M}]*(?:ten|enen|nden)$/u;
-const embeddedDeterminers = new Set(["den", "dem", "der", "unseren", "ihren", "seinen", "meinen", "deinen", "euren",
+const embeddedDeterminers = new Set(["den", "dem", "der", "einem", "einer", "diesem", "unserem", "unseren", "ihren", "seinen", "meinen", "deinen", "euren",
   "diesen", "unserer", "ihrer", "seiner", "dieser"]);
 const lowercaseWordPattern = /^\p{Ll}/u;
 
@@ -106,7 +107,7 @@ function embeddedAttributeWords(words: string[], outerDative: boolean): Set<numb
       !embeddedDeterminers.has(words[determiner]!.toLocaleLowerCase("de-DE"))) determiner--;
     const preposition = determiner - 1;
     if (!embeddedDeterminers.has(words[determiner]!.toLocaleLowerCase("de-DE")) ||
-        !triggerPrepositions.has(words[preposition]!.toLocaleLowerCase("de-DE")) ||
+        !embeddedPrepositions.has(words[preposition]!.toLocaleLowerCase("de-DE")) ||
         !(preposition >= 1 || outerDative)) continue;
     for (let i = preposition; i <= index; i++) covered.add(i);
   }
@@ -151,7 +152,7 @@ function mapDativePlural(base: string): string | undefined {
   if (plural === undefined) return undefined;
   // Reguläre Dativplurale enden auf -n; die vorhandenen -n/-s-Plurale
   // bekommen keine zusätzliche Endung.
-  if (/[ns]$/iu.test(plural)) return plural;
+  if (/(?:[ns]|alumni)$/iu.test(plural)) return plural;
   const uppercase = plural === plural.toLocaleUpperCase("de-DE");
   return plural + (uppercase ? "N" : "n");
 }
@@ -213,7 +214,7 @@ const binnenIDativePattern = new RegExp(
 
 function transformMarkedDativePlural(input: string): TransformResult {
   if (!/inn/iu.test(input)) return {text: input, replacements: 0};
-  if (!/mit|bei|von|zu|aus|nach|seit|neben|zwischen|den|unseren|ihren|euren|meinen|deinen|seinen|keinen|diesen|jenen|allen|vielen|einigen|wenigen|mehreren|beiden|dank|gratul|helf|hilft|vertrau|begegn|zuhör|folg|erzähl/iu.test(input) &&
+  if (!/mit|bei|von|zu|aus|nach|seit|neben|zwischen|den|unseren|ihren|euren|meinen|deinen|seinen|keinen|diesen|jenen|allen|vielen|einigen|wenigen|mehreren|beiden|dank|gratul|helf|hilft|vertrau|begegn|zuhör|folg|erzähl|(?:zahl|anteil|menge|fehlt|es|pool|mangel|vielzahl|fülle|überschuss|bedarf)\s+an/iu.test(input) &&
       !neighbourCandidate.test(input)) return {text: input, replacements: 0};
   let replacements = 0;
   const text = input.replace(
@@ -287,6 +288,8 @@ function inDativeList(offset: number, length: number, source: string): boolean {
   if (!list || list.rejected || (list.items === 0 && !(list.compound && list.word !== ""))) return false;
   const governor = list.word;
   const before = source.slice(0, list.index);
+  // `über die vielen Unterstützer*innen, Teilnehmer*innen` is an accusative.
+  if (weakQuantifier(governor, before)) return false;
   const after = source.slice(offset + length);
   const rest = after.replace(remainingItems, "");
   // A last comma item with a verb right after it starts a new clause

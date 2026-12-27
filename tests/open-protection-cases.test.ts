@@ -140,7 +140,7 @@ describe("Kurzformen von Begleitwörtern", () => {
   it.each([
     ["Holen Sie die Zustimmung Ihres:r Arbeitgeber:in ein.", "Holen Sie die Zustimmung Ihres Arbeitgebers ein."],
     ["Das Presswerk schenkt dem*er Gewinner*in einen Preis.", "Das Presswerk schenkt dem Gewinner einen Preis."],
-    ["der aus einem/einer Vorsitzenden, einem/-er Stellvertreter*in und dem/-r Schatzmeister*in besteht", "der aus einem/einer Vorsitzenden, einem Stellvertreter und dem Schatzmeister besteht"],
+    ["der aus einem/einer Vorsitzenden, einem/-er Stellvertreter*in und dem/-r Schatzmeister*in besteht", "der aus einem Vorsitzenden, einem Stellvertreter und dem Schatzmeister besteht"],
     ["Sie sind ein/ -e qualifizierte Alltagsbegleiter*in nach § 43b", "Sie sind ein qualifizierter Alltagsbegleiter nach § 43b"],
     ["Will ein Arbeitgeber eine*n begünstigt*en behinderten Arbeitnehmer*in kündigen", "Will ein Arbeitgeber einen begünstigten behinderten Arbeitnehmer kündigen"],
     ["findet jeder Zehnte keine: passende:n Spender:in. Jede neue", "findet jeder Zehnte keinen passenden Spender. Jede neue"]

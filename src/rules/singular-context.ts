@@ -1,6 +1,7 @@
 import type { Rule, TransformResult } from "../core/rule";
 import { withLeadingContextRule, withRelativeAgreementRule } from "./relative-agreement";
 import {lazyPattern} from "../core/lazy-pattern";
+import { mayHaveBinnenISingular, mayHaveSeparatedSingular } from "./singular-marker-hints";
 import {
   mapKnownPlural,
   mapKnownSingular
@@ -662,7 +663,7 @@ const bareMarkedAdjectivePattern = lazyPattern(
   // verantwortungsbewusste*n und engagierte*n Mitarbeiter*in`); a marked
   // noun (`Fachangestellte:r oder …`) is no list item. No `i` flag: it
   // would make `\p{Ll}` caseless.
-  String.raw`(?<![\p{L}\p{M}:*_/·•.’‘­-])((?:\p{Ll}[\p{L}\p{M}’'-]*e(?:[:*_·•]|\/-?)[rn](?:,\s*|\s+(?:und|oder|bzw\.)\s+))*)(${nounBase}e)(?:[:*_·•]|\/-?)([rn])(\s+(?:[\p{L}]{2,5}\s+)?)(${nounBase})(?:(?:\/-?)|[:*_·•.’‘])in(?![\p{L}\p{M}])`,
+  String.raw`(?<![\p{L}\p{M}:*_/·•.’‘­-])((?:\p{Ll}[\p{L}\p{M}’'-]*e(?:[:*_·•]|\/-?)[rn](?:,\s*|\s+(?:und|oder|bzw\.)\s+)|\p{L}[\p{L}\p{M}’'-]*e(?:[:*_·•]|\/-?)[rn]\s+)*)(${nounBase}e)(?:[:*_·•]|\/-?)([rn])(\s+(?:[\p{L}]{2,5}\s+|(?:(?:Sales|Marketing|Senior|Junior|Product|Project|Content|Data|Software|Business|Account|Key|Social|Media|Digital|Online|Web|Cloud|Security|Operations|Customer|Service|Supply|Chain|Human|Resources?|Office|Event|Community|Performance|Android|App|Outdoor|Video)\s+){1,3})?)(${nounBase})(?:(?:(?:\/-?)|[:*_·•.’‘])in|In)(?![\p{L}\p{M}])`,
   "gu"
 );
 // `eine*r`, `deine:r`, `jede/r` are determiners, not adjectives; their case
@@ -717,7 +718,11 @@ function transformBareMarkedAdjectives(input: string): TransformResult {
         (adjective.length < 4 && ending.toLocaleLowerCase(locale) === "n")) return match;
       // The `i` flag lets any short word through; only an abbreviation counts.
       const abbreviation = between.trim();
-      if (abbreviation && !abbreviationPattern.test(abbreviation)) return match;
+      if (abbreviation && !abbreviationPattern.test(abbreviation) && !/^(?:\p{Lu}\p{Ll}{2,}\s?)+$/u.test(abbreviation)) return match;
+      // `Jede:r registrierte:r Nutzer:in`: Nach `jeder` endet das Beiwort auf -e.
+      const leading = listItems[0]?.[1]!.toLocaleLowerCase(locale);
+      const determined = leading === "jede" || leading === "manche";
+      if (listItems.some((item, index) => markedDeterminerStems.has(item[1]!.toLocaleLowerCase(locale)) && !(index === 0 && (determined || ending === "n" && leading!.endsWith("eine"))))) return match;
       const previous = /(\S+)\s+$/u.exec(source.slice(Math.max(0, offset - 32), offset))?.[1]
         ?.toLocaleLowerCase(locale);
       // After a determiner the determiner rules decide. After a preposition
@@ -737,8 +742,8 @@ function transformBareMarkedAdjectives(input: string): TransformResult {
       if (!noun) return match;
       replacements += 1;
       const resolvedList = list.replace(/(\S+?e)(?:[:*_·•]|\/-?)([rn])(?=,|\s)/giu,
-        (_item: string, stem: string) => stem + (accusative ? "n" : "r"));
-      return `${resolvedList}${adjective}${accusative ? "n" : "r"}${between}${noun}`;
+        (_item: string, stem: string, _mark: string, index: number) => stem + (accusative ? "n" : determined && index > 0 ? "" : "r"));
+      return `${resolvedList}${adjective}${accusative ? "n" : determined ? "" : "r"}${between}${noun}`;
     }
   );
   return {text, replacements};
@@ -909,7 +914,7 @@ function transformObliqueSeparatorSingulars(input: string): TransformResult {
 // compound (`der Therapeut:in-Arzt-Beziehung`), not as the second half of a
 // pair (`beim:bei der …`) and not before a coordinated marked noun.
 const feminineDerSingularPattern = lazyPattern(
-  String.raw`(?<![\p{L}\p{M}:*_\/·•.’‘-])([\p{L}\p{M}][\p{L}\p{M}-]*(?:(?:\/-?|[:*_·•’‘])[rn])?)([ \t ]+)(der|einer|meiner|deiner|seiner|ihrer|Ihrer|unserer|eurer|keiner)(\s+${weakAdjectives})(${nounBase})(?:(?:\/-?|[:*_·•’‘])in|\(-?in\)|(?<=\p{Ll})In)(?![\p{L}\p{M}_-])(?!\s+(?:und|oder|bzw\.|sowie)\s+[\p{L}\p{M}’'-]+(?:(?:\/-?|[:*_·•’‘])in|\(-?in\)|\p{Ll}In)(?![\p{L}\p{M}]))`,
+  String.raw`(?<![\p{L}\p{M}:*_\/·•.’‘-])([\p{L}\p{M}][\p{L}\p{M}-]*(?:(?:\/-?|[:*_·•’‘])[rn])?)([ \t ]+)(der|dieser|einer|meiner|deiner|seiner|ihrer|Ihrer|unserer|eurer|keiner)(\s+${weakAdjectives})(${nounBase})(?:(?:\/-?|[:*_·•’‘])in|\(-?in\)|(?<=\p{Ll})In)(?![\p{L}\p{M}_-])(?!\s+(?:und|oder|bzw\.|sowie)\s+[\p{L}\p{M}’'-]+(?:(?:\/-?|[:*_·•’‘])in|\(-?in\)|\p{Ll}In)(?![\p{L}\p{M}]))`,
   "gu"
 );
 const dativePrepositionSet = new Set(dativePrepositions.split("|"));
@@ -941,6 +946,8 @@ const dativeWordsBeforeDer = new Set(["laut", "dank", "entgegen", "gemäß", "en
 // Staat`), it belongs to the head noun and `der` stays genitive.
 const dativeGoverningAfter = /^[ \t\u00a0]+(?:obliegt|obliegen|oblag|oblagen|zusteht|zustehen|zustand|zukommt|zukommen|zufällt|zufallen|untersteht|unterstehen|unterstellt|vorbehalten|überlassen|übertragen|zugeordnet|gehört|gehören|gebührt|gebühren)(?![\p{L}\p{M}])(?![ \t ]+(?:dem|einem|der|einer|mir|dir|ihm|ihr|uns|euch|ihnen|Ihnen|meinem|deinem|seinem|ihrem|unserem|eurem|diesem|jedem|keinem)(?![\p{L}\p{M}]))/u;
 
+const dativeVerbInSentence = /(?<!\p{L})(?:ge|ver|über|zu|an)?(?:dank|hel?f|hilf|half|holf|kündig|hör|gib|geb|gab|gäb|zahl|glaub|fall|fäll|fiel|fehl|widm|schenk|schick|send|sand|zeig|trau|folg|antwort|gratulier|reich|leih|lieh|biet|bot|sag|dien|nütz|schad|überlass|überließ|bring|brach|steh|stand)\p{Ll}*/iu;
+
 function transformFeminineDerSingulars(input: string): TransformResult {
   let replacements = 0;
   const text = input.replace(
@@ -961,6 +968,10 @@ function transformFeminineDerSingulars(input: string): TransformResult {
             ? "genitive"
             : undefined;
       if (!grammaticalCase) return match;
+      // `Heute dankt die Stadt dieser Künstler*in`: a dative object.
+      if (article === "dieser" && grammaticalCase === "genitive" && (/^w(?:as|er|em|en|ie|o)$/u.test(lowerPrevious) ||
+        dativeVerbInSentence.test(/[^.!?]*$/u.exec(source.slice(Math.max(0, offset - 120), offset))![0] +
+          /^[^.!?]*/u.exec(source.slice(offset + match.length, offset + match.length + 80))![0]))) return match;
       const noun = mapSingular(base, grammaticalCase);
       if (!noun) return match;
       replacements += 1;
@@ -1239,11 +1250,11 @@ const singularSteps: readonly ((text: string) => TransformResult)[] = [
   transformSpacedPairs,
   transformPrepositionalSeparatorSingulars,
   transformFeminineDerSingulars,
-  (text) => transformAttributivePhrases(text, attributiveSeparatorSingularPattern()),
+  (text) => mayHaveSeparatedSingular(text) ? transformAttributivePhrases(text, attributiveSeparatorSingularPattern()) : {text, replacements: 0},
   transformBareMarkedAdjectives,
-  (text) => transformAttributivePhrases(text, attributiveBinnenISingularPattern()),
-  (text) => transformPattern(text, separatorSingularPattern()),
-  (text) => transformPattern(text, binnenISingularPattern()),
+  (text) => mayHaveBinnenISingular(text) ? transformAttributivePhrases(text, attributiveBinnenISingularPattern()) : {text, replacements: 0},
+  (text) => mayHaveSeparatedSingular(text) ? transformPattern(text, separatorSingularPattern()) : {text, replacements: 0},
+  (text) => mayHaveBinnenISingular(text) ? transformPattern(text, binnenISingularPattern()) : {text, replacements: 0},
   (text) => transformPrepositionalFeminine(text, accusativeFemininePattern(),
     accusativeFeminineDeterminers, "accusative"),
   (text) => transformPrepositionalFeminine(text, dativeFemininePattern(),
@@ -1286,7 +1297,7 @@ export const singularContextRule: Rule = withLeadingContextRule(withRelativeAgre
   risk: "safe",
 
   apply(input) {
-    if (!/in(?![a-z])/iu.test(input)) return {text: input, replacements: 0};
+    if (!/(?:[^\s]{3}|[^a-zäöüß\s])in(?![a-z])/iu.test(input)) return {text: input, replacements: 0};
     if (!singularEndingCandidate.test(input)) return {text: input, replacements: 0};
     if (!clauseColonPattern.test(input)) return applySingularSteps(input);
     // A colon or semicolon starts a new clause (`Hinweis: wir sehen die
