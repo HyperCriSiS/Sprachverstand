@@ -12,7 +12,7 @@ describe("Regressionen N34–N40", () => {
     ["Wir treten neben Ärzt*innen.", "Wir treten neben Ärzte."],
     ["Wir versuchen, uns zwischen Lehrer:innen zu stellen.", "Wir versuchen, uns zwischen Lehrer zu stellen."],
     ["Wir vermitteln zwischen Lehrer:innen und Schüler:innen.", "Wir vermitteln zwischen Lehrern und Schülern."],
-    ["die Kooperation zwischen Landwirt:innen und Konsumierenden", "die Kooperation zwischen Landwirten und Konsumierenden"],
+    ["die Kooperation zwischen Landwirt:innen und Konsumierenden", "die Kooperation zwischen Landwirten und Konsumenten"],
     // N35: Listen-Nachbarn
     ["Eltern, Künstler:innen und allen Lehrern bekannte Autoren kommen.", "Eltern, Künstler und allen Lehrern bekannte Autoren kommen."],
     ["Heute danken wir Lehrern, Lehrer:innen und Schüler:innen besuchen uns.", "Heute danken wir Lehrern, Lehrer und Schüler besuchen uns."],

@@ -1,7 +1,7 @@
 import type { Rule, TransformResult } from "../core/rule";
 import {lazyPattern} from "../core/lazy-pattern";
 import { contextSuffix } from "./context-suffix";
-import {participleSource, participleLeadingCandidate as leadingContextCandidate} from "./context-candidates";
+import {participleCompoundPrefix, participleSource, participleLeadingCandidate as leadingContextCandidate} from "./context-candidates";
 import { preserveInnerCase } from "./inner-case";
 
 const locale = "de-DE";
@@ -36,7 +36,102 @@ const participleReplacements = new Map<string, string>([
   ["rentenbeziehende", "rentenbezieher"],
   ["absolvierende", "absolventen"],
   ["bachelorstudierende", "bachelorstudenten"],
-  ["masterstudierende", "masterstudenten"]
+  ["masterstudierende", "masterstudenten"],
+  // Diese Wörter stehen nur mit eindeutigem Artikel oder Fall für Personen.
+  ["trauerbegleitende", "trauerbegleiter"], ["hospizbegleitende", "hospizbegleiter"], ["pilgerbegleitende", "pilgerbegleiter"], ["flugbegleitende", "flugbegleiter"], ["lernbegleitende", "lernbegleiter"],
+  ["reisebegleitende", "reisebegleiter"], ["wegbegleitende", "wegbegleiter"], ["sterbebegleitende", "sterbebegleiter"], ["alltagsbegleitende", "alltagsbegleiter"],
+  ["genesungsbegleitende", "genesungsbegleiter"], ["gruppenbegleitende", "gruppenbegleiter"], ["zugbegleitende", "zugbegleiter"], ["wanderbegleitende", "wanderbegleiter"],
+  ["benutzende", "benutzer"], ["besitzende", "besitzer"], ["betreibende", "betreiber"],
+  ["beziehende", "bezieher"], ["inhabende", "inhaber"], ["beratende", "berater"], ["anbietende", "anbieter"],
+  ["betreuende", "betreuer"], ["vertretende", "vertreter"], 
+  ["verdienende", "verdiener"], ["empfangende", "empfänger"], ["helfende", "helfer"], ["leitende", "leiter"],
+  ["praktizierende", "praktiker"], ["kandidierende", "kandidaten"], ["produzierende", "produzenten"],
+  ["konsumierende", "konsumenten"], ["demonstrierende", "demonstranten"], ["dirigierende", "dirigenten"],
+  ["therapierende", "therapeuten"], ["musizierende", "musiker"], ["übersetzende", "übersetzer"],
+  ["dolmetschende", "dolmetscher"], ["gründende", "gründer"], ["wählende", "wähler"],
+  ["liebhabende", "liebhaber"], ["seelsorgende", "seelsorger"], ["veranstaltende", "veranstalter"],
+  ["darstellende", "darsteller"], ["herstellende", "hersteller"], ["ausbildende", "ausbilder"],
+  ["anleitende", "anleiter"], ["anwendende", "anwender"], ["anmeldende", "anmelder"],
+  ["abbrechende", "abbrecher"], ["ausstellende", "aussteller"], ["sachbearbeitende", "sachbearbeiter"],
+  ["wiederholende", "wiederholer"], ["rückkehrende", "rückkehrer"], ["bewirtschaftende", "bewirtschafter"],
+  ["erzählende", "erzähler"], ["verfassende", "verfasser"], ["züchtende", "züchter"],
+  ["beobachtende", "beobachter"], ["betrachtende", "betrachter"], ["vermarktende", "vermarkter"],
+  ["urlaubende", "urlauber"], ["campende", "camper"], ["bloggende", "blogger"], ["joggende", "jogger"],
+  ["programmierende", "programmierer"], ["unterzeichnende", "unterzeichner"], ["anrufende", "anrufer"],
+  ["prüfende", "prüfer"], ["kaufende", "käufer"], ["verkaufende", "verkäufer"], ["vermietende", "vermieter"],
+  ["handwerkende", "handwerker"], ["managende", "manager"], ["schaustellende", "schausteller"],
+  ["leistungserbringende", "leistungserbringer"], ["minijobbende", "minijobber"], ["slammende", "slammer"],
+  ["podcastende", "podcaster"], ["antragsstellende", "antragsteller"], ["gasthörende", "gasthörer"],
+  ["frühbuchende", "frühbucher"], ["postzustellende", "postzusteller"],
+  ["paketzustellende", "paketzusteller"], ["auftragsverarbeitende", "auftragsverarbeiter"],
+  ["auftragsdatenverarbeitende", "auftragsdatenverarbeiter"], ["bergsteigende", "bergsteiger"],
+  ["nichtrauchende", "nichtraucher"], ["passivrauchende", "passivraucher"],
+  ["gelegenheitsrauchende", "gelegenheitsraucher"], ["fußgehende", "fußgänger"],
+  ["fussgehende", "fussgänger"], ["zufußgehende", "fußgänger"], ["zufussgehende", "fussgänger"],
+  ["spaziergehende", "spaziergänger"], ["skitourengehende", "skitourengänger"],
+  ["funktionstragende", "funktionsträger"], ["brillentragende", "brillenträger"],
+  ["preistragende", "preisträger"], ["mitfahrende", "mitfahrer"], ["beifahrende", "beifahrer"],
+  ["skifahrende", "skifahrer"], ["bahnfahrende", "bahnfahrer"], ["zugfahrende", "zugfahrer"],
+  ["taxifahrende", "taxifahrer"], ["vielfahrende", "vielfahrer"], ["kraftfahrende", "kraftfahrer"],
+  ["rollerfahrende", "rollerfahrer"], ["pedelecfahrende", "pedelecfahrer"],
+  ["scooterfahrende", "scooterfahrer"], ["geisterfahrende", "geisterfahrer"], ["fernfahrende", "fernfahrer"],
+  ["staplerfahrende", "staplerfahrer"], ["kanufahrende", "kanufahrer"], ["treckerfahrende", "treckerfahrer"],
+  ["quereinsteigende", "quereinsteiger"], ["berufseinsteigende", "berufseinsteiger"],
+  ["neueinsteigende", "neueinsteiger"], ["wiedereinsteigende", "wiedereinsteiger"],
+  ["direkteinsteigende", "direkteinsteiger"], ["beitragszahlende", "beitragszahler"],
+  ["steuerzahlende", "steuerzahler"], ["gebührenzahlende", "gebührenzahler"],
+  ["selbstzahlende", "selbstzahler"], ["privatzahlende", "privatzahler"], ["vollzahlende", "vollzahler"],
+  ["unterhaltszahlende", "unterhaltszahler"], ["schichtarbeitende", "schichtarbeiter"],
+  ["kurzarbeitende", "kurzarbeiter"], ["leiharbeitende", "leiharbeiter"], ["zeitarbeitende", "zeitarbeiter"],
+  ["heimarbeitende", "heimarbeiter"], ["saisonarbeitende", "saisonarbeiter"],
+  ["nachtarbeitende", "nachtarbeiter"], ["fabrikarbeitende", "fabrikarbeiter"],
+  ["bauarbeitende", "bauarbeiter"], ["waldarbeitende", "waldarbeiter"], ["landarbeitende", "landarbeiter"],
+  ["wanderarbeitende", "wanderarbeiter"], ["plattformarbeitende", "plattformarbeiter"],
+  ["sexarbeitende", "sexarbeiter"], ["sozialarbeitende", "sozialarbeiter"],
+  ["auftragnehmende", "auftragnehmer"], ["kreditnehmende", "kreditnehmer"],
+  ["versicherungsnehmende", "versicherungsnehmer"], ["darlehensnehmende", "darlehensnehmer"],
+  ["lizenznehmende", "lizenznehmer"], ["franchisenehmende", "franchisenehmer"],
+  ["konzessionsnehmende", "konzessionsnehmer"], ["dienstnehmende", "dienstnehmer"],
+  ["auftraggebende", "auftraggeber"], ["lizenzgebende", "lizenzgeber"], ["kapitalgebende", "kapitalgeber"],
+  ["kreditgebende", "kreditgeber"], ["darlehensgebende", "darlehensgeber"], ["leihgebende", "leihgeber"],
+  ["mittelgebende", "mittelgeber"], ["geldgebende", "geldgeber"], ["dienstgebende", "dienstgeber"],
+  ["hinweisgebende", "hinweisgeber"], ["gastgebende", "gastgeber"], ["herausgebende", "herausgeber"],
+  ["wohnungsgebende", "wohnungsgeber"], ["unterkunftsgebende", "unterkunftsgeber"],
+  ["unterkunftgebende", "unterkunftgeber"], ["feedbackgebende", "feedbackgeber"],
+  ["fahrzeugführende", "fahrzeugführer"], ["protokollführende", "protokollführer"],
+  ["kranführende", "kranführer"], ["schriftführende", "schriftführer"],
+  ["verhandlungsführende", "verhandlungsführer"], ["hundeführende", "hundeführer"],
+  ["stadtführende", "stadtführer"], ["geschäftsführende", "geschäftsführer"],
+  ["kameraführende", "kameraführer"], ["beschwerdeführende", "beschwerdeführer"],
+  ["flugzeugführende", "flugzeugführer"], ["gästeführende", "gästeführer"],
+  ["maschinenführende", "maschinenführer"], ["kirchenführende", "kirchenführer"],
+  ["naturführende", "naturführer"], ["gruppenführende", "gruppenführer"], ["hundehaltende", "hundehalter"],
+  ["pferdehaltende", "pferdehalter"], ["tierhaltende", "tierhalter"], ["schweinehaltende", "schweinehalter"],
+  ["geflügelhaltende", "geflügelhalter"], ["fahrzeughaltende", "fahrzeughalter"],
+  ["ziegenhaltende", "ziegenhalter"], ["rinderhaltende", "rinderhalter"], ["schafhaltende", "schafhalter"],
+  ["viehhaltende", "viehhalter"], ["bienenhaltende", "bienenhalter"], ["katzenhaltende", "katzenhalter"],
+  ["umweltschützende", "umweltschützer"], ["tierschützende", "tierschützer"],
+  ["naturschützende", "naturschützer"], ["klimaschützende", "klimaschützer"],
+  ["verbraucherschützende", "verbraucherschützer"], ["falschparkende", "falschparker"],
+  ["dauerparkende", "dauerparker"], ["kurzparkende", "kurzparker"], ["langzeitparkende", "langzeitparker"],
+  ["fremdparkende", "fremdparker"], ["filmemachende", "filmemacher"], ["filmmachende", "filmmacher"],
+  ["medienmachende", "medienmacher"], ["kinomachende", "kinomacher"], ["programmmachende", "programmmacher"],
+  ["spielemachende", "spielemacher"], ["musikmachende", "musikmacher"],
+  ["ausstellungsmachende", "ausstellungsmacher"], ["pressesprechende", "pressesprecher"],
+  ["klassensprechende", "klassensprecher"], ["schulsprechende", "schulsprecher"],
+  ["semestersprechende", "semestersprecher"], ["synchronsprechende", "synchronsprecher"],
+  ["landessprechende", "landessprecher"], ["bundessprechende", "bundessprecher"],
+  ["eislaufende", "eisläufer"], ["schlittschuhlaufende", "schlittschuhläufer"],
+  ["rollschuhlaufende", "rollschuhläufer"], ["schneeschuhlaufende", "schneeschuhläufer"],
+  ["kampfrichtende", "kampfrichter"], ["schiedsrichtende", "schiedsrichter"],
+  ["wertungsrichtende", "wertungsrichter"], ["hausverwaltende", "hausverwalter"],
+  ["vermögensverwaltende", "vermögensverwalter"], ["berichterstattende", "berichterstatter"],
+  ["anzeigeerstattende", "anzeigeerstatter"], ["fahrzeuglenkende", "fahrzeuglenker"],
+  ["motorradlenkende", "motorradlenker"], ["zweiradlenkende", "zweiradlenker"],
+  ["fachplanende", "fachplaner"], ["verkehrsplanende", "verkehrsplaner"],
+  ["landschaftsplanende", "landschaftsplaner"], ["tragwerksplanende", "tragwerksplaner"],
+  ["veranstaltungsplanende", "veranstaltungsplaner"], ["eventplanende", "eventplaner"],
+  ["generalplanende", "generalplaner"], ["lichtplanende", "lichtplaner"]
 ]);
 
 const salutationPattern = lazyPattern(
@@ -103,8 +198,34 @@ function applyTokenCase(source: string, replacement: string): string {
   return replacement;
 }
 
+const participleHead = new RegExp(
+  `^(.*?)(${[...participleReplacements.keys()].join("|")})$`, "u");
+const weakHeads = /(?:studier|dozier|absolvier|kandidier|produzier|konsumier|demonstrier|dirigier|therapier)ende$/u;
+// `die Anzuhörenden`, `Belehrende`, `Werbetreibende`, `Supraleitende`: Hier steht kein
+// Bestimmungswort vor einem Personenwort.
+const verbalPrefix =
+  /^(?:mit)?(?:be|er|ver|ent|zer|aus|ab|an|auf|ein|durch|um|über|unter|weiter|wieder|vor|nach|zurück|hin|her|irre|voraus|vorbei|anteil)-?$|zu$/u;
+const falseSplit =
+  /(?:w[er]+\|betreib|be\|gründ|(?:ab|um|ein|aus|zu|her|hin|über|weiter|irre|fehl|supra|halb|wärme|strom|[^n]g)\|leit)ende$/u;
+
+// `Pflegestudierende` → „Pflegestudenten“: Das Bestimmungswort bleibt stehen.
+function entryFor(participle: string): {replacement: string; weak: boolean} | undefined {
+  const lower = participle.toLocaleLowerCase(locale);
+  const match = participleHead.exec(lower);
+  if (!match || verbalPrefix.test(match[1]!) || falseSplit.test(`${match[1]}|${match[2]}`)) return undefined;
+  const prefix = participle.slice(0, match[1]!.length);
+  // `KI-nutzende Betriebe`: Nach dem Bindestrich klein ist es ein Beiwort.
+  const start = participle[prefix.length]!;
+  if (prefix.endsWith("-") && start === start.toLocaleLowerCase(locale)) return undefined;
+  const head = participleReplacements.get(match[2]!)!;
+  return {
+    replacement: prefix + (prefix.endsWith("-") ? head[0]!.toLocaleUpperCase(locale) + head.slice(1) : head),
+    weak: weakHeads.test(lower)
+  };
+}
+
 function replacementFor(participle: string): string | undefined {
-  return participleReplacements.get(participle.toLocaleLowerCase(locale));
+  return entryFor(participle)?.replacement;
 }
 
 function transformSalutations(input: string): TransformResult {
@@ -243,10 +364,10 @@ function transformWithLeadingContext(
 
 // Die kontextuelle Flexion ist nur für bereits gelistete Personenwörter
 // freigegeben. Keine Ableitung für beliebige Partizip-Endungen.
-const participleStemSource = [...participleReplacements.keys()]
+const participleStemSource = participleCompoundPrefix + "(?:" + [...participleReplacements.keys()]
   .map((form) => form.slice(0, -1))
   .sort((left, right) => right.length - left.length)
-  .join("|");
+  .join("|") + ")";
 
 const contextualParticiplePattern = lazyPattern(
   String.raw`(?<![\p{L}\p{M}])((?:(?:mit|bei|von|zu|aus|nach|seit)\s+den|die|den|der|dem|ein|eine|einen|einem|eines|des|jedes|jeder|jede))(\s+)(${participleStemSource})(en|er|e)(?![\p{L}\p{M}-]|[:*_/(]-?[rn](?!\p{L}))`,
@@ -265,10 +386,6 @@ const articleInList =
 // ist`: ohne Verb oder mit „ist“ am Ende eine einzelne Frau.
 const oneWoman = /^[^.,;:!?)]*?\s(?:\p{Lu}[\p{L}\p{M}-]*|ist|war|wird|wurde|bleibt)\s*(?:[.,;:!?)]|$)/u;
 
-const weakMasculineSingulars = new Set([
-  "studierende", "dozierende", "absolvierende", "bachelorstudierende", "masterstudierende"
-]);
-
 function transformContextualParticiples(input: string): TransformResult {
   let replacements = 0;
   const text = input.replace(
@@ -282,9 +399,9 @@ function transformContextualParticiples(input: string): TransformResult {
       offset: number,
       source: string
     ) => {
-      const term = (stem + "e").toLocaleLowerCase(locale);
-      const plural = participleReplacements.get(term);
-      if (!plural) return match;
+      const entry = entryFor(stem + "e");
+      if (!entry) return match;
+      const {replacement: plural, weak} = entry;
 
       // Kleingeschriebene Partizipien sind regelmäßig Adjektive.
       // Ein nachfolgendes großgeschriebenes Substantiv wird geschützt.
@@ -299,7 +416,6 @@ function transformContextualParticiples(input: string): TransformResult {
         return match;
       }
 
-      const weak = weakMasculineSingulars.has(term);
       const masculine = weak ? plural.slice(0, -2) : plural;
       const feminine = masculine + "in";
       const normalizedDeterminer = determiner.toLocaleLowerCase(locale)
@@ -445,15 +561,14 @@ function transformInflectedParticiples(input: string): TransformResult {
   let replacements = 0;
   const text = input.replace(inflectedParticiplePattern(),
     (match: string, stem: string, ending: string, offset: number, source: string) => {
-      const term = `${stem}e`.toLocaleLowerCase(locale);
-      const plural = participleReplacements.get(term);
-      if (!plural || stem[0] === stem[0]!.toLocaleLowerCase(locale)) return match;
+      const entry = entryFor(`${stem}e`);
+      if (!entry || stem[0] === stem[0]!.toLocaleLowerCase(locale)) return match;
+      const {replacement: plural, weak} = entry;
       // `den Teilnehmenden Einblicke geben`: Ein Beiwort zu `Ländern` hätte
       // danach die Dativendung -n.
       if (followingNounPattern.test(source.slice(offset + match.length)) &&
           !(givesToBefore.test(source.slice(Math.max(0, offset - 40), offset)) &&
             /^\s+\p{Lu}[\p{L}\p{M}-]*[^\Wns](?![\p{L}\p{M}-])/u.test(source.slice(offset + match.length)))) return match;
-      const weak = weakMasculineSingulars.has(term);
       // Ein vorangestelltes `GKV-` gehört zum Wort.
       const before = source.slice(Math.max(0, offset - 140), offset).replace(/[\p{L}\p{M}\d]+-$/u, "");
       if (ending.toLocaleLowerCase(locale) === "er") {
