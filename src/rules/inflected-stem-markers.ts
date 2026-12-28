@@ -44,6 +44,13 @@ function isLexiconPlural(form: string, allowUnchanged = false): boolean {
   return false;
 }
 
+// `des/der Lesers/in`, `eines*r Autors*in`: Genitiv auf -s oder -es.
+function isGenitive(form: string): boolean {
+  return [1, 2].some(cut => form.length - cut > 2 && /s$/u.test(form) &&
+    same(mapMappedSingular(form.slice(0, -cut), "genitive"), form) &&
+    !same(mapMappedSingular(form.slice(0, -cut), "nominative"), form));
+}
+
 function isInflectedMasculine(form: string, ending: string): boolean {
   if (ending === "innen") {
     // A plural equal to its base (`Lehrer*innen`) stays with the plural
@@ -67,10 +74,13 @@ function isInflectedMasculine(form: string, ending: string): boolean {
 // A marked word just before the noun (`Medizinische/r`, `zum/zur`,
 // `engagierte/n`) must be a pair the pronoun rule resolves afterwards
 // (`ein/e`, `des/der`); otherwise the phrase would stay half converted.
-function hasUnresolvedPairBefore(input: string, offset: number): boolean {
+function pairTokensBefore(input: string, offset: number): string[] {
   const phrase = /[^.,;!?()\n]*$/u.exec(input.slice(Math.max(0, offset - 64), offset))?.[0] ?? "";
-  return phrase.split(/\s+/u).slice(-4).some(token =>
-    /[:*_\/·•’‘]/u.test(token) && !isExplicitPairToken(token));
+  return phrase.split(/\s+/u).slice(-4).filter(token => /[:*_\/·•’‘]/u.test(token));
+}
+
+function hasUnresolvedPairBefore(input: string, offset: number): boolean {
+  return pairTokensBefore(input, offset).some(token => !isExplicitPairToken(token));
 }
 
 // A feminine-looking determiner the singular rules left in place (`eine
@@ -88,9 +98,12 @@ function transform(input: string, pattern: RegExp, wantedEnding: string): Transf
       const ending = rest.slice(0, -2)
         .find((value): value is string => typeof value === "string")
         ?.toLocaleLowerCase(locale);
+      // Ohne Paar davor kann `/in` ein Vorwort sein (`des Lehrers/in der
+      // Schule`); der Genitiv gilt deshalb nur hinter `des/der`, `eines*r`.
+      const genitive = ending === "in" && pairTokensBefore(input, offset).length > 0 && isGenitive(form);
       if (
         ending !== wantedEnding ||
-        !isInflectedMasculine(form, ending) ||
+        !(genitive || isInflectedMasculine(form, ending)) ||
         hasUnresolvedPairBefore(input, offset) ||
         (wantedEnding === "in" && feminineDeterminerBefore.test(input.slice(Math.max(0, offset - 64), offset)))
       ) {

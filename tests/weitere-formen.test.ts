@@ -563,3 +563,28 @@ changes("Kurzformen vor weiblichen Berufswörtern", [
   ["Wir suchen eine*n pädagogische*n Fachkraft.", "Wir suchen eine pädagogische Fachkraft."],
   ["Ausbildung zum/r Fachkraft", "Ausbildung zur Fachkraft"]
 ]);
+
+changes("Vereinsämter, seltene Berufe und Herkunftswörter", [
+  ["Der/die Kassenwart/in berichtet.", "Der Kassenwart berichtet."],
+  ["Unsere Jugendwart*innen laden ein.", "Unsere Jugendwarte laden ein."],
+  ["Zeugwart(in) gesucht", "Zeugwart gesucht"],
+  ["Hardseller/in", "Hardseller"],
+  ["Die Einwender*innen wurden gehört.", "Die Einwender wurden gehört."],
+  ["Investigator:in", "Investigator"],
+  ["Die Generator*innen", "Die Generatoren"],
+  ["Alle Delegat:innen stimmen ab.", "Alle Delegaten stimmen ab."],
+  ["Urogynäkolog:innen", "Urogynäkologen"],
+  ["Die Osburger(innen) feiern.", "Die Osburger feiern."],
+  ["Vorstand*innen", "Vorstände"],
+  ["Herzog*in", "Herzog"],
+  ["Stadtverordnete/r", "Stadtverordneter"],
+  ["Mitunterzeichnende/r", "Mitunterzeichnender"],
+  ["Praktizierende:r", "Praktiker"],
+  ["Kursleitende:r", "Kursleiter"]
+]);
+
+keeps("Tiere und Sachen", [
+  "Löwinnen und Löwen jagen unterschiedlich.",
+  "Gegenwart/in der Zukunft",
+  "Typ:innen"
+]);

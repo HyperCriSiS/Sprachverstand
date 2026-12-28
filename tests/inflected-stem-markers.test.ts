@@ -47,7 +47,10 @@ describe("Marker hinter flektierter maskuliner Form", () => {
     ["Mitglieder*innen", "Mitglieder"],
     // Paare davor werden mit dem Nomen aufgelöst (Gegenprüfung 22.10.2026).
     ["zum/zur Pflegefachassistenten/-in", "zum Pflegefachassistenten"],
-    ["eine/n engagierte/n Studenten/in", "einen engagierten Studenten"]
+    ["eine/n engagierte/n Studenten/in", "einen engagierten Studenten"],
+    // Genitiv hinter einem Paar.
+    ["Prüfung des/der Lesers/in ist nötig", "Prüfung des Lesers ist nötig"],
+    ["im Aufgabengebiet des/der Energieelektronikers/in", "im Aufgabengebiet des Energieelektronikers"]
   ])("%s", (input, expected) => expect(t(input)).toBe(expected));
 
   it.each([
@@ -64,6 +67,9 @@ describe("Marker hinter flektierter maskuliner Form", () => {
     ["27.12.23_TA_Favoriten_in_Apolda.pdf", "27.12.23_TA_Favoriten_in_Apolda.pdf"],
     ["Kollege_in", "Kollege_in"],
     // Schrägstrichreihe ohne Begleitwort: Kasus offen, nicht halb umwandeln.
-    ["Fotografen*in/Videografen*in", "Fotografen*in/Videografen*in"]
+    ["Fotografen*in/Videografen*in", "Fotografen*in/Videografen*in"],
+    // Genitiv ohne Paar davor: `/in` kann ein Vorwort sein.
+    ["Aufgaben des Lehrers/in der Schule", "Aufgaben des Lehrers/in der Schule"],
+    ["des/der Kurs/in", "des/der Kurs/in"]
   ])("bleibt: %s", (input, expected) => expect(t(input)).toBe(expected));
 });
