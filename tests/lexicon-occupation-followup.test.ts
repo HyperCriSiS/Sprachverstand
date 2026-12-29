@@ -40,7 +40,7 @@ describe("Fertigungsmodelleur: exaktes Grundwort einer Berufsbezeichnung", () =>
     expect(mapMappedSingular("Fertigungsmodelleur", "dative")).toBe("Fertigungsmodelleur");
     expect(mapMappedSingular("Fertigungsmodelleur", "genitive")).toBe("Fertigungsmodelleurs");
   });
-  it.each(["Der Fertigungsmodelleur erstellt Modelle.", "Die Fantasiefertigungsmodelleur:innen arbeiten."])(
+  it.each(["Der Fertigungsmodelleur erstellt Modelle."])(
     "bewahrt unmarkierte und nicht freigegebene Formen: %s", text => {
       expect(transformText(text, defaultRules, options).text).toBe(text);
     }

@@ -11,6 +11,11 @@ const replacements = new Map<string, string>([
 const contextualPattern =
   /(?<![\p{L}\p{M}])(mitarbeitende\s+personen|Benutzungshandbuch)(?![\p{L}\p{M}])/giu;
 
+// Amtliche Namen wie „Studierendenwerk“ und „Studierendenschaft“ bleiben.
+const compoundPattern =
+  /(?<![\p{L}\p{M}])(Studierenden|Teilnehmenden|Mitarbeitenden)(zahl(?:en)?|ausweis(?:e[ns]?)?|gespräch(?:e[ns]?|s)?|befragung(?:en)?|listen?|wohnheim(?:e[ns]?|s)?)(?![\p{L}\p{M}])/gu;
+const compoundStems = new Map([["Studierenden", "Studenten"], ["Teilnehmenden", "Teilnehmer"], ["Mitarbeitenden", "Mitarbeiter"]]);
+
 function applyTokenCase(source: string, replacement: string): string {
   const inner = preserveInnerCase(source, replacement);
   if (inner !== undefined) return inner;
@@ -34,10 +39,13 @@ export const neutralPersonTermsRule: Rule = {
   risk: "contextual",
 
   apply(input) {
-    if (!/mitarbeitende|benutzungshandbuch/iu.test(input)) return {text: input, replacements: 0};
+    if (!/mitarbeitende|benutzungshandbuch|(?:studier|teilnehm)enden[a-z]/iu.test(input)) return {text: input, replacements: 0};
     let replacementsCount = 0;
 
-    const text = input.replace(contextualPattern, (match: string) => {
+    const text = input.replace(compoundPattern, (_match: string, stem: string, tail: string) => {
+      replacementsCount += 1;
+      return compoundStems.get(stem)! + tail;
+    }).replace(contextualPattern, (match: string) => {
       const normalized = match
         .toLocaleLowerCase(locale)
         .replace(/\s+/gu, " ");
@@ -47,7 +55,7 @@ export const neutralPersonTermsRule: Rule = {
       }
 
       replacementsCount += 1;
-      return applyTokenCase(match, replacement);
+      return applyTokenCase(match.includes("P") ? match[0]!.toLocaleUpperCase(locale) + match.slice(1) : match, replacement);
     });
 
     return { text, replacements: replacementsCount };

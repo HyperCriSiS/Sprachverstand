@@ -1,3 +1,4 @@
+import { mayHaveBinnenISingular, mayHaveSeparatedSingular } from "./singular-marker-hints";
 import type { Rule, TransformResult } from "../core/rule";
 import { withLeadingContextRule, withRelativeAgreementRule } from "./relative-agreement";
 import { mapKnownSingular } from "./known-plural-separators";
@@ -5,6 +6,7 @@ import { mapMappedSingular } from "./person-lexicon";
 import { obliqueDeterminerCaseBefore } from "./singular-context";
 import { hasAmbiguousSingularDeterminer } from "./singular-context-guard";
 import { preserveInnerCase } from "./inner-case";
+import { isMasculinePerson } from "./masculine-person";
 
 const locale = "de-DE";
 const markerPattern =
@@ -61,6 +63,36 @@ function mapBase(base: string): string | undefined {
   );
 }
 
+// `als Täuscher:in`: Mit Doppelpunkt oder Stern ist ein Wort auf -er eine
+// Person, auch wenn es in keiner Liste steht.
+export const agentNoun = /^\p{Lu}[\p{L}\p{M}-]{3,}er$/u;
+const agentMarker = /[:*·•]in$/u;
+export const noAgent = /(?:zimmer|(?<!\p{L})zauber|steuer|mutter|vater|wasser|meter|liter|fenster|lager|sommer|winter|keller|center|ufer|wetter|leder|bilder|wörter|länder|häuser|bücher|theater|orchester|nummer|feier|dauer|ober|ember|filter|register|poster|computer|server|opfer|alter|muster|schwester|tochter|bruder|kinder|männer|hunger|fehler|trauer|körper|messer|papier|klöster|dörfer|schlösser|browser|integer|puffer|ordner|tower|cover|layer)$/iu;
+// `Extremkletter*in`, `Jungbäuer:in`: der Stamm ist nicht die Grundform.
+const shortenedAgent = /(?:wunder|kletter|wander|ruder|zauber|förder|plauder|zauder)$/u;
+// `Fehler:in Zeile 5`, `Browser:in neuem Tab`: hier ist „in“ das Wort.
+const prepositionalIn = /^\s+(?:\p{Lu}|\d|\p{Ll}+e[mnr]\s)/u;
+const determinerBefore = /(?:^|\s)(?:d(?:er|ie|en|em|es)|\p{L}*eine[rnms]?|jede[rnms]?|diese[rnms]?|ihre[rnms]?|unsere[rnms]?)\s+(?:\p{Ll}+\s+)?$/iu;
+
+function mapUnknownAgent(match: string, base: string, before: string, after: string): string | undefined {
+  if (!agentMarker.test(match) || !agentNoun.test(base) || noAgent.test(base) || determinerBefore.test(before) ||
+    /^\s+d(?:e[nmrs]|ie|as)\s/u.test(after) || (match.endsWith(":in") && prepositionalIn.test(after))) return undefined;
+  return base.endsWith("bäuer") ? base.replace(/bäuer$/u, "bauer") : shortenedAgent.test(base) ? `${base}er` : base;
+}
+
+// `an einen Arzt oder Psycholog*in`: Der Artikel gilt auch für das zweite Wort.
+const joinedDeterminer =
+  /(?<!\p{L})(?:(?:[mdsk]?ein|jed|dies|ihr|unser|eur)e([nms])|de([nms]))\s+(?:\p{Ll}+en\s+){0,2}(\p{Lu}[\p{L}-]+)\s+(?:oder|und|bzw\.|beziehungsweise)\s+$/iu;
+const joinedCases = {n: "accusative", m: "dative", s: "genitive"} as const;
+
+function inJoinedCase(base: string, before: string): string | undefined {
+  const found = joinedDeterminer.exec(before);
+  // `Führungskraft eines Unternehmens oder Klient*in`
+  if (!found || !found[3]!.endsWith("-") && ![found[3]!, found[3]!.replace(/e?s$/u, "")].some(isMasculinePerson)) return undefined;
+  const grammaticalCase = joinedCases[(found[1] ?? found[2])!.toLowerCase() as "n" | "m" | "s"];
+  return mapMappedSingular(base, grammaticalCase) ?? mapKnownSingular(base, grammaticalCase);
+}
+
 function transformMarkedAdjectives(input: string): TransformResult {
   let replacements = 0;
   const text = input.replace(
@@ -96,7 +128,11 @@ function transformMarkerPattern(
         return match;
       }
 
-      const replacement = mapBase(base);
+      const replacement = inJoinedCase(base, fullInput.slice(Math.max(0, offset - 90), offset)) ?? mapBase(base) ??
+        // `Pädagoge*in`
+        (/^\p{Lu}.*e$/u.test(base) && !match.endsWith("_in") && mapBase(base.slice(0, -1)) === base ? base : undefined) ??
+        mapUnknownAgent(match, base, fullInput.slice(Math.max(0, offset - 40), offset),
+          fullInput.slice(offset + match.length, offset + match.length + 30));
       if (!replacement) {
         return match;
       }
@@ -116,17 +152,18 @@ export const unmarkedSingularRule: Rule = withLeadingContextRule(withRelativeAgr
   apply(input) {
     if (!/in(?![a-z])|verbündete/iu.test(input)) return {text: input, replacements: 0};
     const adjectiveResult = transformMarkedAdjectives(input);
-    const separatorResult = transformMarkerPattern(
+    const unchanged = (text: string): TransformResult => ({text, replacements: 0});
+    const separatorResult = !mayHaveSeparatedSingular(adjectiveResult.text) ? unchanged(adjectiveResult.text) : transformMarkerPattern(
       adjectiveResult.text,
       markerPattern,
       true
     );
-    const binnenIResult = transformMarkerPattern(
+    const binnenIResult = !mayHaveBinnenISingular(separatorResult.text) ? unchanged(separatorResult.text) : transformMarkerPattern(
       separatorResult.text,
       binnenIMarkerPattern,
       true
     );
-    const parentheticalResult = transformMarkerPattern(
+    const parentheticalResult = !/\(-?in\)/iu.test(binnenIResult.text) ? unchanged(binnenIResult.text) : transformMarkerPattern(
       binnenIResult.text,
       parentheticalMarkerPattern,
       true

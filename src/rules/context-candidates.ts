@@ -1,9 +1,14 @@
 // Shared by the local rule engine and the lightweight DOM metadata.
-export const participleSource = [
+// `Pflegestudierende`, `Yoga-Praktizierende`: Ein Bestimmungswort davor
+// gehört zum Wort.
+export const participleCompoundPrefix = String.raw`(?:[\p{L}\p{M}]{2,}?-?)??`;
+export const participleSource = participleCompoundPrefix + "(?:" + [
   "Mitarbeitende", "Teilnehmende", "Nutzende", "Studierende", "Forschende",
   "Lehrende", "Lesende", "Zuhörende", "Arbeitnehmende", "Arbeitgebende",
-  "Dozierende", "Fördergebende", "Theatermachende"
-].join("|");
+  "Dozierende", "Fördergebende", "Theatermachende", "Radfahrende", "Autofahrende", "Motorradfahrende",
+  "Rollstuhlfahrende", "Ersthelfende", "Rentenbeziehende", "Absolvierende",
+  "Bachelorstudierende", "Masterstudierende"
+].join("|") + ")";
 export const markedPluralWordSource = String.raw`[\p{L}\p{M}’'-]+(?:(?:[/∕⁄／]-?|[:*_·•.’‘'])innen|\(-?innen\)|[/∕⁄／]inne[/∕⁄／]n)`;
 export const markedLeadingCandidate = new RegExp(String.raw`^\s*(?:${markedPluralWordSource}|[\p{L}\p{M}’'-]*\p{Ll}Innen(?![\p{L}\p{M}]))`, "iu");
 export const participleLeadingCandidate = new RegExp(

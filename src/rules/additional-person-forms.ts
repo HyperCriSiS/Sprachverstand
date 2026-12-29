@@ -592,7 +592,7 @@ export const additionalPersonSingularRule: Rule = {
   risk: "contextual",
 
   apply(input) {
-    if (!/in(?![a-z])/iu.test(input)) return {text: input, replacements: 0};
+    if (!/(?:[^\s]{3}|[^a-zäöüß\s])in(?![a-z])/iu.test(input)) return {text: input, replacements: 0};
     return combine(input, [
       (text) =>
         transformPattern(

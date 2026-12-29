@@ -2,6 +2,10 @@ import type { Rule, TransformResult } from "../core/rule";
 import { mapKnownPlural } from "./known-plural-separators";
 import { mapMappedPlural, mapMappedSingular } from "./person-lexicon";
 import { preserveInnerCase } from "./inner-case";
+import { isMasculinePerson, isNominalizedPerson } from "./masculine-person";
+import { resolveMarkedNounPhrases } from "./marked-phrases";
+import { resolveSpelledOutPairs } from "./spelled-out-pairs";
+import { resolveMarkedDeterminers } from "./marked-determiners";
 
 // Regex literals with Unicode property escapes stay at module level: Pale
 // Moon compiles such a literal again each time a function evaluates it.
@@ -133,10 +137,9 @@ function inflectFollowingGenitives(input: string): {text: string; replacements: 
 // `jede und jeder`, `jeder oder jedem`: Die männliche Form nennt den Kasus.
 // Vor einem markierten Wort entscheidet die Artikelregel.
 const everyonePairPattern =
-  /(?<![\p{L}\p{M}])(jede|jeder|jeden|jedem)(?:\s+(?:und|oder|bzw\.|beziehungsweise)\s+|\s*\/\s*)(jede|jeder|jeden|jedem)(?![\p{L}\p{M}:*_\/·•’‘‧∙⋅⋆∗⁎꞉∶(-])/giu;
-// `jeder zweite …` ist ein Anteil, `…, die oder der mitmacht` hängt an beiden.
-const everyoneExcludedFollowing =
-  /^(?:\s+(?:zweite|dritte|vierte|fünfte|sechste|siebte|achte|neunte|zehnte)[rnm]?\s|,\s+(?:die|der|den|dem)\s*(?:und|oder|\/))/iu;
+  /(?<![\p{L}\p{M}])(jede|jeder|jeden|jedem)(?:\s+(?:und|oder|bzw\.|beziehungsweise)\s+|\s*\/\s*)(jede|jeder|jeden|jedem)(?![\p{L}\p{M}*_\/·•’‘‧∙⋅⋆∗⁎꞉∶(-]|:\p{L})/giu;
+// `Jede oder jeder zweite Frau`: Der Anteil zählt keine Personen allgemein.
+const ordinalNoun = /^\s+(?:zwei|drit|vier|fünf|sechs|sieb|ach|neun|zehn)te[rnm]?\s+(\p{Lu}[\p{L}\p{M}-]*)/u;
 const everyonePairs = new Map([
   ["jede jeder", "jeder"], ["jede jeden", "jeden"], ["jeder jedem", "jedem"]
 ]);
@@ -148,7 +151,9 @@ function transformEveryonePairs(input: string): TransformResult {
       const words = [left.toLocaleLowerCase(locale), right.toLocaleLowerCase(locale)];
       const replacement = everyonePairs.get(words.join(" ")) ?? everyonePairs.get(words.reverse().join(" "));
       const followingText = source.slice(offset + match.length);
-      if (!replacement || everyoneExcludedFollowing.test(followingText) ||
+      const counted = ordinalNoun.exec(followingText)?.[1];
+      if (counted && !isMasculinePerson(counted) && !isNominalizedPerson(counted)) return match;
+      if (!replacement ||
           followingGenderedTokenPattern.test(followingText) || followsFeminineNoun(followingText)) {
         return match;
       }
@@ -159,9 +164,15 @@ function transformEveryonePairs(input: string): TransformResult {
 }
 
 function transformExplicitPronouns(input: string): TransformResult {
-  const everyone = /jede/iu.test(input) ? transformEveryonePairs(input) : {text: input, replacements: 0};
+  const phrases = resolveMarkedNounPhrases(input, false);
+  const everyone = /jede/iu.test(phrases.text) ? transformEveryonePairs(phrases.text) : phrases;
   const pairs = transformMarkedPronouns(everyone.text);
-  return {text: pairs.text, replacements: everyone.replacements + pairs.replacements};
+  const spelled = resolveSpelledOutPairs(pairs.text);
+  const marked = resolveMarkedDeterminers(spelled.text);
+  return {
+    text: marked.text,
+    replacements: (everyone === phrases ? 0 : phrases.replacements) + everyone.replacements + pairs.replacements + spelled.replacements + marked.replacements
+  };
 }
 
 function transformMarkedPronouns(input: string): TransformResult {

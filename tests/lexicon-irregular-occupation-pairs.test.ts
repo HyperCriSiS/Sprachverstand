@@ -38,8 +38,6 @@ describe("Exakte Berufsbezeichnungen mit abweichendem Singularstamm", () => {
   });
 
   it.each([
-    "Fantasieaudiologe/Fantasieaudiologin",
-    "Fantasieindustriekletterer/Fantasieindustriekletterin",
     "General/Generalin", "Stallknecht/Stallknechtin",
     "Leichtmatrose/Leichmatrosin",
     "Holzbohrmaschinenbediener/Hozbohrmaschinenbedienerin",

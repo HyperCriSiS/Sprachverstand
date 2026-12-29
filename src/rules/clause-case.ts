@@ -1,15 +1,17 @@
+import { lazyPattern } from "../core/lazy-pattern";
 import type { TransformResult } from "../core/rule";
 import type { GrammaticalCase } from "./person-lexicon";
 import { finiteVerbsBeforeDer } from "./finite-verbs-before-der";
+import { isMasculinePerson } from "./masculine-person";
 import { capitalizedPrepositionSource, nonVerbWordSource, prepositionSource, subordinatorSource } from "./clause-structure";
 
 // Regex literals with Unicode property escapes stay at module level: Pale
 // Moon compiles such a literal again each time a function evaluates it.
-const inflectableAttributePattern = /(?<![\p{L}\p{M}.])\p{Ll}[\p{L}\p{M}]*(?:e|er|en|es|em)(?=\s)/gu;
+const inflectableAttributePattern = lazyPattern(String.raw`(?<![\p{L}\p{M}.])\p{Ll}[\p{L}\p{M}]*(?:e|er|en|es|em)(?=\s)`, "gu");
 const uppercaseStartPattern = /^\p{Lu}/u;
-const copulaInfinitiveAhead = /^(?:\s+[^\s,.;:!?]+){0,5}?\s+(?:zu\s+)?(?:werden|sein|bleiben)(?![\p{L}\p{M}])/u;
-const attributeOnEPattern = /(?<![\p{L}\p{M}])\p{Ll}[\p{L}\p{M}]*e(?=\s)/gu;
-const finalInfinitivePattern = /^(?:\s+[^\s,.;:!?]+){0,4}?\s+(\p{Ll}[\p{L}\p{M}]*en)\s*(?:[.,;!?]|$)/u;
+const copulaInfinitiveAhead = lazyPattern(String.raw`^(?:\s+[^\s,.;:!?]+){0,5}?\s+(?:zu\s+)?(?:werden|sein|bleiben)(?![\p{L}\p{M}])`, "u");
+const attributeOnEPattern = lazyPattern(String.raw`(?<![\p{L}\p{M}])\p{Ll}[\p{L}\p{M}]*e(?=\s)`, "gu");
+const finalInfinitivePattern = lazyPattern(String.raw`^(?:\s+[^\s,.;:!?]+){0,4}?\s+(\p{Ll}[\p{L}\p{M}]*en)\s*(?:[.,;!?]|$)`, "u");
 
 /*
  * Ambiguous determiner + marked singular (`die/eine/Ihre/Jede … Lehrer*in`)
@@ -109,10 +111,10 @@ const singularVerbs = [
   "arbeitet", "arbeitete", "hilft", "half", "zeigt", "zeigte", "trägt", "trug", "übernimmt", "übernahm",
   "entscheidet", "entschied", "spricht", "sprach", "greift", "griff", "leitet", "leitete", "beginnt",
   "begann", "berät", "beriet", "erklärt", "erklärte", "erzählt", "erzählte", "berichtet", "berichtete",
-  "präsentiert", "präsentierte", "führt", "führte", "stellt", "stellte", "bietet", "bot"
+  "bläst", "weist", "beweist", "löst", "präsentiert", "präsentierte", "führt", "führte", "stellt", "stellte", "bietet", "bot"
 ].join("|");
 const frontPrepositions = capitalizedPrepositionSource;
-const frontAdverbs = "Dann|Danach|Anschließend|Zunächst|Zuerst|Heute|Hier|Dort|Nun|Jetzt|Zudem|Außerdem|Dabei|Hierbei|Daher|Deshalb|Oft|Meist|Meistens|Häufig|Manchmal|Gemeinsam|Später|Bald|Morgen|Gestern|Schließlich|Abschließend|Davor|Damals|Inzwischen|Mittlerweile|Seitdem|" +
+const frontAdverbs = "Dazu|Dafür|Damit|Dadurch|Deswegen|So|Aktuell|Derzeit|Dann|Danach|Anschließend|Zunächst|Zuerst|Heute|Hier|Dort|Nun|Jetzt|Zudem|Außerdem|Dabei|Hierbei|Daher|Deshalb|Oft|Meist|Meistens|Häufig|Manchmal|Gemeinsam|Später|Bald|Morgen|Gestern|Schließlich|Abschließend|Davor|Damals|Inzwischen|Mittlerweile|Seitdem|" +
   "Auch|Nahtlos|Gleichzeitig|Zugleich|Zusätzlich|Ebenso|Allerdings|Jedoch|Trotzdem|Dennoch|Natürlich|Leider|Gerne|Immer|Nie|Selten|Erst|Bereits|Schon|Noch|Nur|Insbesondere|Oftmals|Anfangs|Zuletzt|Erstmals|Künftig|Bisher|Bislang|Somit|Also|Ebenfalls|Weiterhin|Daraufhin|Hinterher|Vorher|Nachher|Plötzlich|Endlich|Wieder|Stets|Darüber hinaus|Vor allem|" +
   String.raw`\p{Lu}\p{Ll}+(?:weise|lich|mals|dings|falls|wärts|end)`;
 // A plural or bare noun phrase in front cannot be the subject of a singular
@@ -125,7 +127,18 @@ const frontPlural = String.raw`(?:(?:Diese|Solche|Alle|Viele|Beide|Einige|Mehrer
 // after ss/ß (`veranlasst`, `lässt`, `heißt`).
 const finiteVerb = String.raw`(?:${singularVerbs}|(?!(?:${nonVerbWordSource})(?![\p{L}\p{M}]))\p{Ll}[\p{L}\p{M}]{2,}(?:[^\s\P{L}s]t|(?:ss|ß)t|te))`;
 // A relative pronoun after a comma (`Personen, die zwar nicht …`) is none.
-const determinerLeftBefore = new RegExp(String.raw`(?:^|(?<![,;])\s)(?:${capitalizable([
+// (f2) a question or a verb-first condition: `Hat die Aktionär*in zuvor
+// selbst abgestimmt, …`.
+const verbFirstPattern = new RegExp(
+  String.raw`((?:^|[.!?]\s+)(?:Hat|Hatte|Ist|War|Kann|Konnte|Muss|Soll|Sollte|Darf|Will|Möchte|Wird)\s+)(${determiner})(\s+)${attributes}${marked}${end}`,
+  "gu"
+);
+// (a2) a label with a name: `Ihre Gastgeber:in Max Mustermann`.
+const namedPattern = new RegExp(
+  String.raw`^(\s*)([Ii]hre|[Dd]eine|[Uu]nsere|[Ee]ure)(\s+)${attributes}${marked}(:?\s+(?!Frau\s|Familie\s)\p{Lu}[\p{L}\p{M}'’-]+(?:\s+(?:\p{Lu}\.|\p{Lu}[\p{L}\p{M}'’-]+)){1,2}\s*)$`,
+  "u"
+);
+const determinerLeftBefore = lazyPattern(String.raw`(?:^|(?<![,;])\s)(?:${capitalizable([
   "die", "der", "den", "dem", "des", "eine", "einer", "einen", "einem", "eines", "ein", "ihre", "seine",
   "meine", "deine", "unsere", "eure", "jede", "keine", "diese", "welche"
 ])})\s+(?:\p{Ll}[\p{L}\p{M}]*\s+){0,2}$`, "u");
@@ -134,9 +147,9 @@ const determinerLeftBefore = new RegExp(String.raw`(?:^|(?<![,;])\s)(?:${capital
 // as a whole by the attribute rules, never the noun alone.
 const markedWordBefore = /\S*[:*_·•\/]\S*\s+(?:\S+\s+){0,3}$/u;
 const singularVerbSet = new Set(singularVerbs.split("|"));
-const finiteVerbPattern = new RegExp(String.raw`^${finiteVerb}$`, "u");
+const finiteVerbPattern = lazyPattern(String.raw`^${finiteVerb}$`, "u");
 const verbSecondPattern = new RegExp(
-  String.raw`((?:^|[.!?]\s+)(?:(?:${frontPrepositions})(?:\s+[\p{L}\p{M}\d/-]+){1,5}?|(?:${frontAdverbs})(?:\s+(?:zur|zum|zu|mit|bei|nach|von|aus|im|in|am|an|auf)(?:\s+[\p{L}\p{M}\d-]+){1,2})?|${frontPlural})\s+${finiteVerb}(?:\s+(?:und|oder)\s+${finiteVerb})?\s+(?:(?:je|jeweils)\s+)?)(${determiner})(\s+)${attributes}${marked}${end}`,
+  String.raw`((?:^|[.!?]\s+|,\s+(?=(?:deshalb|daher|dann|dabei|dazu|danach|trotzdem|dennoch|außerdem|zudem)\s))(?:(?:${frontPrepositions})(?:\s+[\p{L}\p{M}\d/-]+){1,5}?|deshalb|daher|dann|dabei|dazu|danach|trotzdem|dennoch|außerdem|zudem|(?:${frontAdverbs})(?:\s+(?:zur|zum|zu|mit|bei|nach|von|aus|im|in|am|an|auf)(?:\s+[\p{L}\p{M}\d-]+){1,2})?|${frontPlural})\s+${finiteVerb}(?:\s+(?:und|oder)\s+${finiteVerb})?\s+(?:sich\s+)?(?:(?:je|jeweils)\s+)?)(${determiner})(\s+)${attributes}${marked}${end}`,
   "gu"
 );
 // A fronted subordinate clause or quotation, then the verb: `Während …,
@@ -150,7 +163,7 @@ const clauseFrontPattern = new RegExp(
 // oder eine Regisseur:in …`); after another subject it is the object (`dass
 // der Vertrag die Arbeitnehmer:in …`, `wenn es keine Vertreter*in …`).
 const subordinateSubjectPattern = new RegExp(
-  String.raw`((?<![\p{L}\p{M}])(?:${subordinatorSource})\s+(?:(?:eine|ein|die|der|das)\s+(?:\p{Ll}[\p{L}\p{M}]*\s+)?\p{Lu}[\p{L}\p{M}-]*[\p{Ll}]\s+(?:oder|und|bzw\.)\s+)?)(${determiner})(\s+)${attributes}${marked}${end}`,
+  String.raw`((?<![\p{L}\p{M}])(?:${capitalizable([...subordinatorSource.split("|"), "wobei", "wann", "warum", "weshalb"])})\s+(?:(?:eine|ein|die|der|das)\s+(?:\p{Ll}[\p{L}\p{M}]*\s+)?\p{Lu}[\p{L}\p{M}-]*[\p{Ll}]\s+(?:oder|und|bzw\.)\s+)?)(${determiner})(\s+)${attributes}${marked}${end}`,
   "gu"
 );
 const subordinateObjectPattern = new RegExp(
@@ -269,7 +282,7 @@ const beforeModalSubjunctivePattern = new RegExp(
 const subordinateSubjectBefore =
   new RegExp(String.raw`(?:^|[\s,])(?:${subordinatorSource})\s+(?:er|sie|es|ich|du|wir|ihr|man|Sie|niemand|jemand|\p{Lu}\p{Ll}+|(?:die|der|das|meine|deine|seine|ihre|unsere|eure|eine|ein|mein|dein|sein|unser)\s+(?:\p{Ll}+\s+)?\p{Lu}\p{Ll}+(?:\s+(?:aus|von|in|bei|mit)\s+\p{Lu}\p{Ll}+)?)(?:\s+\p{Ll}+){0,2}\s+$`, "u");
 // `werde` with an infinitive, not with a participle (`werde eingeladen`).
-const werdeInfinitiveAhead = /^\s+werde\s+(?!\p{Ll}*ge\p{Ll}+(?:en|t)(?![\p{L}\p{M}]))\p{Ll}+en(?![\p{L}\p{M}])/u;
+const werdeInfinitiveAhead = lazyPattern(String.raw`^\s+werde\s+(?!\p{Ll}*ge\p{Ll}+(?:en|t)(?![\p{L}\p{M}]))\p{Ll}+en(?![\p{L}\p{M}])`, "u");
 // (x) a sentence-start subject with a relative clause before its verb:
 // `Die Künstler*in, die dort arbeitet, kommt.`
 const subjectBeforeRelativePattern = new RegExp(
@@ -286,7 +299,27 @@ const labelPattern = new RegExp(
 // A known masculine person after the phrase can be the subject itself
 // (`Heute besucht die Ärzt*in der Patient.`): no case from position then.
 const competingSubjectAfter =
-  /^(?:\s+\p{Ll}[\p{L}\p{M}]*)?\s+(?:der|ein)\s+(?:\p{Ll}[\p{L}\p{M}]*\s+)?(\p{Lu}[\p{L}\p{M}-]*)(?![\p{L}\p{M}*:_\/·•(])/u;
+  lazyPattern(String.raw`^(?:\s+\p{Ll}[\p{L}\p{M}]*)?\s+(?:der|ein)\s+(?:\p{Ll}[\p{L}\p{M}]*\s+)?(\p{Lu}[\p{L}\p{M}-]*)(?![\p{L}\p{M}*:_\/·•(])`, "u");
+// The same for things and for any masculine nominative later in the clause
+// (`So schützt die Fahrer*in der Helm`, `Wenn die Kund:in kein Brief
+// erreicht`). `der` before a feminine noun is a dative or genitive.
+const nominativePhraseAfter = lazyPattern(String.raw`(?<!(?<![\p{L}\p{M}])(?:${prepositionSource}))\s+(der|dieser|jeder|ein|kein|mein|dein|sein|ihr|unser|euer)\s+((?:\p{Ll}[\p{L}\p{M}]*\s+)?)(\p{Lu}[\p{L}\p{M}-]*)(?![\p{L}\p{M}*:_\/·•(])`, "gu");
+const feminineNoun = /(?:ung|heit|keit|schaft|ion|tät|ik|ur|ie|ei|enz|anz|in|e|praxis|bank|frist|firma|arbeit|stadt|uni|person|regel|haut|hand|zeit|welt|sicht|pflicht|kammer|mutter|tochter|schwester|nummer|steuer|kraft|schweiz|presse|post|wahl|zahl|form|art|fahrt|haft|schuld|macht|nacht|bahn|kita|app|mail)$/iu;
+const masculineNoun = /(?:er|ling|ismus|or|brief|unfall|hund|sturm|stein|zug|anruf|verlust|vorwurf|schlag|infekt|sohn|mann|freund|nachbar|chef|helm|anwalt|arzt|text|kurs|staat|lärm|termin|antrag|vertrag|virus|schmerz|gedanke|satz)$/iu;
+// With these verbs the person is usually the object: `So schützt die
+// Verbraucher*in das Gesetz`, `Hat die Kund:in das Schreiben erreicht`.
+const personAsObject = /(?<!\p{L})(?:schütz|erreich|erwarte|überzeug|belaste|plag|stör|interessier|betriff|betraf|ärger|begeister|kritisier|verfolg|sucht|freu|reiz|lock|langweil)\p{Ll}*(?!\p{L})/u;
+const barePhraseAfter = lazyPattern(String.raw`^(?:\s+\p{Ll}[\p{L}\p{M}]*){0,2}\s+(?:(?:das|die|dies|diese|dieses|eine|keine|viele)\s|\p{Lu}\p{Ll}+(?![\p{L}\p{M}*:_\/]))`, "u");
+const burdenAfter = lazyPattern(String.raw`^(?:\s+\p{Ll}[\p{L}\p{M}]*){0,2}\s+(?:die|eine|keine)\s+(?:\p{Ll}[\p{L}\p{M}]*\s+)?(?:\p{L}*(?:[Vv]erantwortung|[Hh]aftung|[Ss]chuld|[Pp]flicht|[Vv]erpflichtung|[Oo]bliegenheit|[Ll]ast))(?!\p{L})`, "u");
+const pronounSubjectAfter = lazyPattern(String.raw`^(?:\s+\p{Ll}[\p{L}\p{M}]*)?\s+(?:niemand|jemand|keiner(?!\s+\p{Lu})|(?:etwas|nichts)\s+(?:stört|fehlt|ärgert|bedrückt|belastet|überrascht)|die\s+Polizei)(?!\p{L})`, "u");
+// `die Vermieter*in der Mieter*in`: the second phrase may be a dative.
+const markedDativeAfter = lazyPattern(String.raw`^\s+(?:der|einer|dieser|ihrer|seiner)\s+(?:\p{Ll}[\p{L}\p{M}]*\s+)?\p{Lu}[\p{L}\p{M}-]*(?:[:*_·•]|\/-?)in(?!\p{L})`, "u");
+// An infinitive or plural verb closes the clause: `Warum eine Anwält:in
+// beauftragen?`, `Wenn die Patient*in Schmerzen plagen`.
+const noSingularVerbAfter = lazyPattern(String.raw`^(?!\s+(?:und|oder|sowie|bzw\.)\s)(?:\s+[^\s,.;:!?]+){0,6}?\s+(?!werden|sein|bleiben)\p{Ll}[\p{L}\p{M}]*(?:e|er|el)n\s*(?:[,.;:!?]|$)`, "u");
+// Further feminine words or marked nouns that would stay behind.
+const feminineRestAfter = lazyPattern(String.raw`^[^.!?]*?(?<!\p{L})(?:ihr(?:e[mnrs]?)?|sie|eine\s+Frau)(?!\p{L})|^[\uE000-\uF8FF]?,\s+(?:\p{Ll}+\s+)?(?:die|der|deren)\s|^\s+(?:und|oder|bzw\.|sowie)\s+(?:\p{Ll}+\s+){0,2}\p{Lu}[\p{L}\p{M}-]*(?:[:*_·•]|\/-?)in(?!\p{L})`, "u");
+const strictFront = /^(?:[.!?]\s+)?(?:Hat|Hatte|Ist|War|Kann|Konnte|Muss|Soll|Sollte|Darf|Will|Möchte|Wird|Dazu|Dafür|Damit|Dadurch|Deswegen|So|Aktuell|Derzeit|Wenn|Dass|Ob|Weil|Falls|Sobald|Bevor|Nachdem|Während|Obwohl|Sofern|Solange|Indem|Sodass|Wie|Seit|Seitdem|[Ww]obei|[Ww]ann|[Ww]arum|[Ww]eshalb)\s|^,/u;
 // A copula closing the clause makes the phrase predicative (`dass er die
 // Ärzt*in ist`, `dass er eine Lehrer*in genannt wird`).
 const finalCopulaAfter =
@@ -328,7 +361,7 @@ const imperativePattern = new RegExp(
 // `Rufen Sie die Ärzt*in an`). `die/eine` cannot be dative, so with the
 // subject taken it is the accusative object; a copula keeps the nominative.
 const pronounObjectPattern = new RegExp(
-  String.raw`((?:^|[.!?:]\s+)(?:(?:Sie|Ich|Wir|Du|Er|Man)\s+\p{Ll}[\p{L}\p{M}]*|\p{Lu}\p{Ll}[\p{L}\p{M}]*\s+(?:Sie|ich|wir|du|er|man))(?:\s+(?!(?:dass|ob|wenn|weil|als|wie|und|oder|aber|denn|sondern|bis|damit|obwohl|während|nachdem|bevor)\s)[\p{L}\p{M}\d.]+){0,4}?\s+)(${determiner})(\s+)${attributes}${marked}${end}`,
+  String.raw`((?:^|[.!?:]\s+)(?:(?:Sie|Ich|Wir|Du|Er|Man)\s+\p{Ll}[\p{L}\p{M}]*|\p{Lu}\p{Ll}[\p{L}\p{M}]*\s+(?:Sie|ich|wir|du|er|man))(?:\s+(?!(?:dass|ob|wenn|weil|als|wie|und|oder|aber|denn|sondern|bis|damit|obwohl|während|nachdem|bevor)\s)(?:\d+\.|[\p{L}\p{M}\d]+)){0,4}?\s+)(${determiner})(\s+)${attributes}${marked}${end}`,
   "gu"
 );
 const nonObjectVerbs = /(?:^|\s)(?:sind|ist|bin|bist|seid|sei|seien|war|waren|wäre|wären|bleiben|bleibt|bleibe|blieb|wird|werde|wirst|werden|wurde|wurden|würde|würden)(?=\s)/iu;
@@ -341,7 +374,7 @@ const frontedSubjectPattern = new RegExp(
   "gu"
 );
 const accusativePattern = new RegExp(
-  String.raw`((?<![\p{L}\p{M}])(?:(?:${subjectPronouns})\s+(?:${accusativeVerbs})|(?:${accusativeVerbs})\s+(?:${subjectPronouns}))(?:\s+[\p{L}\p{M}\d.]+){0,4}?\s+)(${determiner})(\s+)${attributes}${marked}${end}`,
+  String.raw`((?<![\p{L}\p{M}])(?:(?:${subjectPronouns})\s+(?:${accusativeVerbs})|(?:${accusativeVerbs})\s+(?:${subjectPronouns}))(?:\s+(?:\d+\.|[\p{L}\p{M}\d]+)){0,4}?\s+)(${determiner})(\s+)${attributes}${marked}${end}`,
   "gu"
 );
 
@@ -363,7 +396,7 @@ function phrase(
   const strong = grammaticalCase === "nominative" && strongNominative.has(masculine);
   // Source endings vary (`eine möglicher Überträger*in`); the stem takes the
   // ending the masculine determiner requires.
-  const inflected = attributeText.replace(inflectableAttributePattern, (written) => {
+  const inflected = attributeText.replace(inflectableAttributePattern(), (written) => {
     if (notAdjectiveSet.has(written)) return written;
     const word = written.replace(/(?:er|en|es|em)$/u, "e");
     return grammaticalCase === "accusative" ? `${word}n` : strong ? `${word}r` : word;
@@ -382,6 +415,12 @@ export function transformClauseCase(
   // an inline fragment of a longer sentence (`<em>eine Patient*in</em>`).
   if (standalone && uppercaseStartPattern.test(standalone[2]!)) {
     const [, lead, determinerWord, space, attributeText, base, tail] = standalone;
+    const converted = phrase(determinerWord!, space!, attributeText!, base!, "nominative", mapNoun);
+    if (converted) return {text: lead + converted + tail, replacements: 1};
+  }
+  const named = namedPattern.exec(text);
+  if (named) {
+    const [, lead, determinerWord, space, attributeText, base, tail] = named;
     const converted = phrase(determinerWord!, space!, attributeText!, base!, "nominative", mapNoun);
     if (converted) return {text: lead + converted + tail, replacements: 1};
   }
@@ -411,10 +450,23 @@ export function transformClauseCase(
   };
   // `zu werden/sein` after the phrase makes it predicative.
   const predicative = (tail: string) =>
-    copulaInfinitiveAhead.test(tail);
+    copulaInfinitiveAhead().test(tail);
   const competingSubject = (tail: string) => {
-    const name = competingSubjectAfter.exec(tail)?.[1];
-    return name !== undefined && mapNoun(name, "nominative") === name;
+    const name = competingSubjectAfter().exec(tail)?.[1];
+    if (name !== undefined && mapNoun(name, "nominative") === name) return true;
+    if (pronounSubjectAfter().test(tail) || markedDativeAfter().test(tail)) return true;
+    const clause = /^[^,.;:!?]*/u.exec(tail)![0];
+    return [...clause.matchAll(nominativePhraseAfter())].some(([, determinerWord, adjective, noun]) =>
+      isMasculinePerson(noun!) ||
+      (/^(?:der|dieser|jeder)$/u.test(determinerWord!)
+        ? !/n\s$/u.test(adjective!) && !feminineNoun.test(noun!)
+        : /er\s$/u.test(adjective!) || (!adjective && masculineNoun.test(noun!))));
+  };
+  const objectInFront = (prefix: string, tail: string) => {
+    const clause = /^[^,.;:!?]*/u.exec(tail)![0];
+    return (personAsObject.test(prefix + clause) && barePhraseAfter().test(clause) && !/\s(?:den|k?einen)\s/u.test(clause)) ||
+      (/triff?t|traf/u.test(prefix + clause) && burdenAfter().test(clause)) ||
+      (strictFront.test(prefix) && feminineRestAfter().test(tail));
   };
   const label = labelPattern.exec(text);
   if (label && uppercaseStartPattern.test(label[2]!)) {
@@ -430,10 +482,11 @@ export function transformClauseCase(
     competingSubject(tail) ? undefined : subordinateSubjectBefore.test(before) ? "accusative" : "nominative");
   convert(beforeFinalCopulaPattern, (_prefix, tail, before) =>
     competingSubject(tail) ? undefined
-      : werdeInfinitiveAhead.test(tail) && subordinateSubjectBefore.test(before) ? "accusative" : "nominative");
-  for (const pattern of [verbSecondPattern, clauseFrontPattern, relativePattern, imperativePattern,
+      : werdeInfinitiveAhead().test(tail) && subordinateSubjectBefore.test(before) ? "accusative" : "nominative");
+  for (const pattern of [verbSecondPattern, verbFirstPattern, clauseFrontPattern, relativePattern, imperativePattern,
     subordinateSubjectPattern, coordinatedClausePattern, subjectBeforeRelativePattern, colonSubjectPattern]) {
-    convert(pattern, (_prefix, tail) => competingSubject(tail) ? undefined : "nominative");
+    convert(pattern, (prefix, tail) => competingSubject(tail) || objectInFront(prefix, tail) ||
+      (pattern === subordinateSubjectPattern && noSingularVerbAfter().test(tail)) ? undefined : "nominative");
   }
   for (const pattern of [frontedObjectPattern, existentialPattern]) {
     convert(pattern, () => "accusative");
@@ -463,7 +516,7 @@ export function transformClauseCase(
     const noun = mapNoun(base, grammaticalCase);
     if (!noun) return match;
     replacements += 1;
-    const inflected = attributeText.replace(attributeOnEPattern, (word) => `${word}n`);
+    const inflected = attributeText.replace(attributeOnEPattern(), (word) => `${word}n`);
     return masculine + space + inflected + noun;
   });
   text = text.replace(dativeCoordinatedPattern, (match: string, prefix: string, determinerWord: string,
@@ -471,7 +524,7 @@ export function transformClauseCase(
     const noun = mapNoun(base, "dative");
     if (!noun) return match;
     replacements += 1;
-    const inflected = attributeText.replace(attributeOnEPattern, (word) => `${word}n`);
+    const inflected = attributeText.replace(attributeOnEPattern(), (word) => `${word}n`);
     return prefix + applyCase(determinerWord, determinerWord.toLowerCase() === "der" ? "dem" : "einem") + space + inflected + noun;
   });
   for (const pattern of [pronounVerbJederPattern, frontedJederDativePattern]) {
@@ -480,7 +533,7 @@ export function transformClauseCase(
       const noun = mapNoun(base, "dative");
       if (!noun) return match;
       replacements += 1;
-      const inflected = attributeText.replace(attributeOnEPattern, (word) => `${word}n`);
+      const inflected = attributeText.replace(attributeOnEPattern(), (word) => `${word}n`);
       return prefix + applyCase(determinerWord, "jedem") + space + inflected + noun;
     });
   }
@@ -500,7 +553,7 @@ export function transformClauseCase(
     // `Werden Sie die Ärzt*in anrufen?`.
     const tail = source.slice(offset + match.length, offset + match.length + 80);
     // Any words before the infinitive (`Sie wird die Ärzt*in am Montag anrufen.`).
-    const finalInfinitive = finalInfinitivePattern.exec(tail)?.[1];
+    const finalInfinitive = finalInfinitivePattern().exec(tail)?.[1];
     let grammaticalCase: "nominative" | "accusative" = "accusative";
     if (/^(?:\s+[^\s,.;:!?]+){0,2}?\s+(?:sind|ist|bin|bist|seid|sei|seien|waren|war|wären|wäre|werden|wird|wurden|wurde|bleiben|bleibt)(?:\s*[.,;!?]|\s*$)/u.test(tail) ||
         (finalInfinitive !== undefined && /^(?:werden|sein|bleiben)$/u.test(finalInfinitive))) {
@@ -518,14 +571,16 @@ export function transformClauseCase(
   text = text.replace(sentenceStartPattern,
     (match: string, prefix: string, determinerWord: string, space: string, attributeText: string,
       base: string, next: string, afterVerb: string | undefined, offset: number, source: string) => {
-      if (competingSubject(source.slice(offset + match.length, offset + match.length + 80).replace(/^\s+\S+/u, ""))) return match;
+      if (competingSubject(source.slice(offset + match.length, offset + match.length + 80).replace(/^\s+[^\s,.;:!?]+/u, "")
+        // `kündigt und der Vertrag endet`: ein neuer Hauptsatz.
+        .replace(/\s(?:und|oder|aber|denn)\s[^]*$/u, ""))) return match;
       // `Ihre Stromanbieter:in können Sie … auswählen`: a subject pronoun after
       // the verb makes the fronted phrase the object. After a singular verb
       // (`Ihre Ärzt*in kann Sie beraten`) `Sie` is the object instead.
       const singularBeforeSie = afterVerb === "Sie" && !/en$/u.test(next) &&
-        (singularVerbSet.has(next) || finiteVerbPattern.test(next));
+        (singularVerbSet.has(next) || finiteVerbPattern().test(next));
       if (afterVerb && /^(?:ich|du|er|sie|es|wir|ihr|Sie|man)$/u.test(afterVerb) && !singularBeforeSie) return match;
-      if (!finiteVerbsBeforeDer.has(next) && !finiteVerbPattern.test(next)) return match;
+      if (!finiteVerbsBeforeDer.has(next) && !finiteVerbPattern().test(next)) return match;
       const converted = phrase(determinerWord, space, attributeText, base, "nominative", mapNoun);
       if (!converted) return match;
       replacements += 1;
@@ -552,7 +607,7 @@ export function transformClauseCase(
     text = text.replace(pattern, (match: string, prefix: string | undefined, base: string, offset: number, source: string) => {
       // Never the noun alone after a determiner left in place.
       const before = source.slice(Math.max(0, offset - 60), offset) + (prefix ?? "");
-      if (determinerLeftBefore.test(before) || markedWordBefore.test(before)) return match;
+      if (determinerLeftBefore().test(before) || markedWordBefore.test(before)) return match;
       const noun = mapNoun(base, "nominative");
       if (!noun) return match;
       replacements += 1;
@@ -577,16 +632,16 @@ const coordinatedGenitivePattern = new RegExp(
   String.raw`(?<![\p{L}\p{M}:*_\/·•-])((?:eines|des)\s+(?:\p{Ll}[\p{L}\p{M}]*en\s+){0,2}(\p{Lu}[\p{L}\p{M}’'-]*?)(?:es|s)((?:\s+(?:der|des)\s+\p{Lu}[\p{L}\p{M}-]*)?))(\s+(?:und|oder|sowie|bzw\.)\s+)(einer|der)(\s+)((?:\p{Ll}[\p{L}\p{M}]*en?\s+){0,2})${marked}${end}`,
   "gu"
 );
-const pluralVerbAfter = /^\s+(?:\p{Ll}+en|sind)(?![\p{L}\p{M}])/u;
-const pronounVerbAfter = /^\s+\p{Ll}+\s+(?:ich|du|er|sie|es|wir|ihr|man)(?![\p{L}\p{M}])/u;
+const pluralVerbAfter = lazyPattern(String.raw`^\s+(?:\p{Ll}+en|sind)(?![\p{L}\p{M}])`, "u");
+const pronounVerbAfter = lazyPattern(String.raw`^\s+\p{Ll}+\s+(?:ich|du|er|sie|es|wir|ihr|man)(?![\p{L}\p{M}])`, "u");
 // Unless the whole phrase opens the sentence: the verb then follows its head
 // (`Das Foto eines Lehrers und einer Ärzt*in sehen wir hier`); a plural verb
 // needs a plural head (`Die Bilder eines Lehrers und einer Ärzt*in hängen
 // hier`). Feminine singulars on -e or -er are no plural head (`Die Galerie
 // eines Lehrers und der Ärzt*in werden genannt`, `Die Schwester …`).
-const sentenceInitialHead = /(?:^|[.!?:]\s+)(?:(?:Auch|Nur|Sogar|Selbst|Gerade)\s+(?:das|die|der|ein|eine|dieses|diese|dieser)|Das|Die|Der|Ein|Eine|Dieses|Diese|Dieser)\s+(?:\p{Ll}[\p{L}\p{M}]*e[nrs]?\s+)?\p{Lu}[\p{L}\p{M}-]*\s+$/u;
-const sentenceInitialPluralHead = /(?:^|[.!?:]\s+)(?:Die|Diese)\s+(?:\p{Ll}[\p{L}\p{M}]*en\s+)?\p{Lu}[\p{L}\p{M}-]*(?:er|en|s)(?<!(?:Schwester|Mutter|Tochter|Nummer|Kammer|Mauer|Feier|Steuer|Ader|Feder|Butter|Oper|Faser|Leber|Folter)\s*)\s+$/u;
-const dativeHeadBefore = /(?:^|\s)(?:dem|einem|meinem|deinem|seinem|ihrem|unserem|eurem|diesem|jedem|keinem)\s+(?:\p{Ll}[\p{L}\p{M}]*en\s+)?\p{Lu}[\p{L}\p{M}-]*\s*$/u;
+const sentenceInitialHead = lazyPattern(String.raw`(?:^|[.!?:]\s+)(?:(?:Auch|Nur|Sogar|Selbst|Gerade)\s+(?:das|die|der|ein|eine|dieses|diese|dieser)|Das|Die|Der|Ein|Eine|Dieses|Diese|Dieser)\s+(?:\p{Ll}[\p{L}\p{M}]*e[nrs]?\s+)?\p{Lu}[\p{L}\p{M}-]*\s+$`, "u");
+const sentenceInitialPluralHead = lazyPattern(String.raw`(?:^|[.!?:]\s+)(?:Die|Diese)\s+(?:\p{Ll}[\p{L}\p{M}]*en\s+)?\p{Lu}[\p{L}\p{M}-]*(?:er|en|s)(?<!(?:Schwester|Mutter|Tochter|Nummer|Kammer|Mauer|Feier|Steuer|Ader|Feder|Butter|Oper|Faser|Leber|Folter)\s*)\s+$`, "u");
+const dativeHeadBefore = lazyPattern(String.raw`(?:^|\s)(?:dem|einem|meinem|deinem|seinem|ihrem|unserem|eurem|diesem|jedem|keinem)\s+(?:\p{Ll}[\p{L}\p{M}]*en\s+)?\p{Lu}[\p{L}\p{M}-]*\s*$`, "u");
 
 export function transformCoordinatedGenitives(
   input: string,
@@ -599,10 +654,10 @@ export function transformCoordinatedGenitives(
     base: string, offset: number, source: string) => {
     if (!attribute && first === base) return match;
     const before = source.slice(Math.max(0, offset - 60), offset);
-    if (dativeHeadBefore.test(before)) return match;
+    if (dativeHeadBefore().test(before)) return match;
     const after = source.slice(offset + match.length, offset + match.length + 40);
-    const inflected = attributeText.replace(attributeOnEPattern, (word) => `${word}n`);
-    if (pronounVerbAfter.test(after) && !sentenceInitialHead.test(before)) {
+    const inflected = attributeText.replace(attributeOnEPattern(), (word) => `${word}n`);
+    if (pronounVerbAfter().test(after) && !sentenceInitialHead().test(before)) {
       // A new clause part with its own subject pronoun: `der`/`einer` before
       // it is a fronted dative (`und der Ärzt*in überreiche ich Blumen`).
       const dative = mapNoun(base, "dative");
@@ -611,7 +666,7 @@ export function transformCoordinatedGenitives(
       return head + conjunction + applyCase(determinerWord, determinerWord.toLowerCase() === "der" ? "dem" : "einem") +
         space + inflected + dative;
     }
-    if (!pronounVerbAfter.test(after) && pluralVerbAfter.test(after) && !sentenceInitialPluralHead.test(before)) return match;
+    if (!pronounVerbAfter().test(after) && pluralVerbAfter().test(after) && !sentenceInitialPluralHead().test(before)) return match;
     const noun = mapNoun(base, "genitive");
     if (!noun) return match;
     replacements += 1;

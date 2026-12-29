@@ -3,7 +3,7 @@ import { neutralPersonTermsRule } from "../../src/rules/neutral-person-terms";
 
 describe("neutralPersonTermsRule", () => {
   it.each([
-    ["mitarbeitende Personen", "mitarbeiter"],
+    ["mitarbeitende Personen", "Mitarbeiter"],
     ["Mitarbeitende Personen", "Mitarbeiter"],
     ["Benutzungshandbuch", "Benutzerhandbuch"]
   ])("wandelt den geprüften Kontext %s in %s um", (input, expected) => {

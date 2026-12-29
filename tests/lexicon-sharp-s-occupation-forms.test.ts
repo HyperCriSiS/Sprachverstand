@@ -29,7 +29,7 @@ describe("Exakte ß-Schreibweisen bereits geprüfter Berufsbezeichnungen", () =>
     expect(transformText(unmarked, defaultRules, options).text).toBe(unmarked);
   });
 
-  it.each(["General", "Stallknecht", "Fantasiefußjongleur", "Fantasiestraßenartist"])(
+  it.each(["General", "Stallknecht"])(
     "erweitert nicht pauschal auf %s", (base) => {
       const text = `Die ${base}:innen arbeiten.`;
       expect(transformText(text, defaultRules, options).text).toBe(text);

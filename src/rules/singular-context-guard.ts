@@ -123,7 +123,7 @@ const coordinators = new Set(["und", "oder", "bzw.", "sowie"]);
 const headNounSuffix =
   /^\p{Lu}[\p{L}\p{M}-]*(?:ung|ungen|ion|ionen|heit|keit|schaft|tät|gang|kurs|tum|nis|ment|ismus)$/u;
 const categoryNoun =
-  /^\p{Lu}[\p{L}\p{M}-]*(?:beruf|berufe|bild|bilder|angebot|angebote|ebene|kategorie|bereich|bereiche|lizenz|titel|rolle|stelle|profil|abschluss|zertifikat|kurs|kurse|lehrgang|programm|modul|studiengang|marke|bezeichnung|funktion|position|Beruf|Berufe|Ebene|Kategorie|Marke|Rolle|Stelle)$/u;
+  /^\p{Lu}[\p{L}\p{M}-]*(?:beruf|berufe|bild|bilder|angebot|angebote|ebene|kategorie|bereich|bereiche|arbeit|gänge|lizenz|titel|rolle|stelle|profil|abschluss|zertifikat|kurs|kurse|lehrgang|programm|modul|studiengang|marke|bezeichnung|funktion|position|Beruf|Berufe|Ebene|Kategorie|Marke|Rolle|Stelle)$/u;
 const markedSingularToken =/^[\p{L}\p{M}’'-]+(?:(?:\/-?|[:*_·•.’‘])in|\(-?in\)|\p{Ll}In)$/u;
 
 // Start index of a marked singular directly before `end` (`Hausärzt:in`).
@@ -182,6 +182,23 @@ function unresolvedMarkedToken(token: string): boolean {
   return markedAdjectiveToken.test(token) && !determinerLikeStems.test(token);
 }
 
+const ellipsisToken = /^\p{Lu}[\p{L}\p{M}]+-$/u;
+// Before these words no determiner of the noun can stand: a verb (`Wahl:
+// Werde Lehrer*in`), a finite verb form on -t, a colon (`zur Auswahl:
+// Maurer:in`), a slash with spaces (`Betreuungskraft / Alltagsbegleiter/in`)
+// or a plural conjunct (`unsere Anlagen und Ansprechpartner:in`).
+const pluralConjunct = /(?:^|\s)\p{Lu}[\p{L}\p{M}-]*en\s+$/u;
+const unmarkedSlashPartner = /(?:^|\s)\p{Lu}[\p{L}\p{M}]+\s+$/u;
+
+const determinedSlashPartner = /(?:^|\s)(?:d(?:ie|er|en|em|es)|\p{L}*eine?[rnms]?|(?:ihr|unser|jede|diese)e?[rnms]?)\s+(?:\p{Ll}+\s+)?\p{Lu}[\p{L}\p{M}]+\s+$/iu;
+
+function standsWithoutDeterminer(token: string, before: string): boolean {
+  if (/^(?:[Ww]erde|Art)$/u.test(token) || /^\p{L}[\p{L}\p{M}\/*-]{2,}:$/u.test(token)) return true;
+  if (/^\p{Ll}{3,}t$/u.test(token) && finiteVerbsBeforeDer.has(token)) return true;
+  if (token === "/") return unmarkedSlashPartner.test(before) && !determinedSlashPartner.test(before);
+  return coordinators.has(token) && pluralConjunct.test(before);
+}
+
 export function hasAmbiguousSingularDeterminer(
   input: string,
   nounIndex: number
@@ -202,6 +219,7 @@ export function hasAmbiguousSingularDeterminer(
   }
   let afterCoordinator = false;
   let plainConjunct = false;
+  let afterEllipsis = false;
   // Only weak adjectives (`der verfolgten`) seen so far between the token
   // and the noun.
   let onlyWeakAdjectives = true;
@@ -221,6 +239,7 @@ export function hasAmbiguousSingularDeterminer(
       return false;
     }
     const token = input.slice(cursor, end);
+    if (tokenIndex === 0 && standsWithoutDeterminer(token, input.slice(Math.max(0, cursor - 80), cursor))) return false;
     // A sentence end (`Die Arbeit. Werden Sie Umweltstifter*in!`): a
     // determiner further left belongs to the previous sentence.
     if (isSentenceEnd(token)) return false;
@@ -290,9 +309,11 @@ export function hasAmbiguousSingularDeterminer(
     // So does a preposition right before the noun (`Die Kosten pro
     // Schüler:in`, `Beziehung zwischen Patient/in`): a determiner of this
     // noun would stand after the preposition.
-    if (tokenIndex === 0 && phraseOpeningPrepositions.has(lowerToken)) {
+    if ((tokenIndex === 0 || afterEllipsis) && phraseOpeningPrepositions.has(lowerToken)) {
       return false;
     }
+    // `nach Gesundheits- und Krankenpfleger/in`
+    afterEllipsis = tokenIndex === 1 && ellipsisToken.test(token) && !/^\p{Lu}[\p{L}\p{M}-]*[:*_·•\/]/u.test(token);
     if (cursor === 0 || !whitespaceCharacter.test(input[cursor - 1] ?? "")) {
       return false;
     }

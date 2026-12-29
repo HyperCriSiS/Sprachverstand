@@ -42,10 +42,10 @@ describe("substantivierte Adjektive als Kompositum und mit Attribut", () => {
 
 describe("Begleitwortpaar vor rein femininem Substantiv", () => {
   it.each([
-    "der/die Besucherin darf alles fragen",
-    "allein den/die Präsidentin der Republik",
-    "der/die Ärztin"
-  ])("lässt %s unverändert", (input) => expect(t(input)).toBe(input));
+    ["der/die Besucherin darf alles fragen", "der Besucher darf alles fragen"],
+    ["allein den/die Präsidentin der Republik", "allein den Präsidenten der Republik"],
+    ["der/die Ärztin", "der Arzt"]
+  ])("setzt Artikel und Substantiv in %s zusammen um", (input, expected) => expect(t(input)).toBe(expected));
 
   it("wandelt Paare vor markierten Formen weiter um", () => {
     expect(t("der/die Bewerber/in")).toBe("der Bewerber");
